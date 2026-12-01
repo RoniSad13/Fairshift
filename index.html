@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FairShift · Consola de auditoría</title>
+<style>
+:root{
+  --blue:#0071ce;--dblue:#003c82;--navy:#0b1b33;--navy2:#0a2d5e;--yel:#ffc220;--red:#e5384a;--green:#1fa463;
+  --orange:#ff8a1f;--purple:#7a4bd1;--bg:#f4f6fb;--card:#fff;--ink:#18202f;--muted:#5d6779;--line:#e3e7ef;
+  --r:16px;--sh:0 8px 28px rgba(16,30,60,.09);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5}
+button,select,input,textarea{font:inherit}
+.mut{color:var(--muted)}
+.mono{font-family:Consolas,monospace}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:60;background:rgba(11,27,51,.94);backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 26px;box-shadow:0 2px 14px rgba(0,0,0,.25)}
+.nav .logo{font-weight:900;font-size:21px;display:flex;align-items:center;gap:8px;margin-right:14px;cursor:pointer}
+.nav .logo span{color:var(--yel)}
+.nav a.lnk{color:#c9d5ea;text-decoration:none;font-weight:600;font-size:14px;padding:7px 11px;border-radius:9px}
+.nav a.lnk:hover,.nav a.lnk.on{background:rgba(255,255,255,.12);color:#fff}
+.nav .sp{flex:1}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--yel);z-index:70;width:0}
+
+/* botones */
+.btn{border:0;border-radius:11px;padding:10px 17px;font-weight:700;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:transform .15s,filter .15s;text-decoration:none}
+.btn.pri{background:var(--yel);color:#1b1b1b}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.red{background:var(--red);color:#fff}
+.btn.green{background:var(--green);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
+.btn.light{background:#eef2f8;color:var(--ink)}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:9px}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+
+/* secciones */
+section{padding:80px 6vw}
+.wrap{max-width:1260px;margin:0 auto}
+.kicker{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--blue)}
+h2.t{font-size:38px;margin:6px 0 10px;line-height:1.12;letter-spacing:-.01em}
+p.lead{font-size:18px;color:var(--muted);max-width:860px;margin:0 0 28px}
+.dark{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff}
+.dark p.lead{color:#b9c7de}
+.dark .kicker{color:var(--yel)}
+.alt{background:#fff}
+
+/* hero */
+.hero{position:relative;overflow:hidden;padding:96px 6vw 90px;color:#fff;background:radial-gradient(1100px 520px at 85% -10%,#1d63c0 0,transparent 60%),linear-gradient(160deg,#081428,#0a2d5e)}
+.hero .gridbg{position:absolute;inset:0;background-image:linear-gradient(rgba(120,170,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.08) 1px,transparent 1px);background-size:44px 44px;animation:drift 30s linear infinite}
+@keyframes drift{to{background-position:44px 44px}}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center}
+.hero h1{font-size:76px;margin:10px 0 4px;line-height:1;letter-spacing:-.02em}
+.hero h1 span{color:var(--yel)}
+.hero .sub{font-size:24px;font-weight:700;color:#dce7fa;margin-bottom:14px}
+.hero p{font-size:17px;color:#b9c7de;max-width:620px}
+.hero .ctas{display:flex;gap:12px;margin-top:26px;flex-wrap:wrap}
+.hero .badge{display:inline-block;background:rgba(255,194,32,.15);color:var(--yel);border:1px solid rgba(255,194,32,.4);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.hstats{display:grid;gap:14px}
+.hstat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px 20px}
+.hstat .v{font-size:40px;font-weight:900;line-height:1.05}
+.hstat .l{color:#b9c7de;font-size:14px}
+.hstat.r .v{color:#ff8c98}.hstat.y .v{color:var(--yel)}.hstat.g .v{color:#6ee7a8}
+.hero .note{font-size:12px;color:#8ea2c4;margin-top:6px}
+
+/* grillas y tarjetas */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:20px;border:1px solid var(--line)}
+.card h3{margin:0 0 8px;font-size:19px}
+.card h4{margin:0 0 6px;font-size:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2f8;color:#334;white-space:nowrap}
+.chip.red{background:#fde3e6;color:#b4182b}.chip.green{background:#dcf5e7;color:#0f7a43}.chip.yel{background:#fff3cc;color:#8a6200}
+.chip.blue{background:#dcebfb;color:#0b5aa6}.chip.purple{background:#ece3fb;color:#5b2fb0}.chip.orange{background:#ffe8d4;color:#a8500a}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,var(--blue))}
+.kpi .v{font-size:27px;font-weight:850;line-height:1.1}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .d{font-size:12px;font-weight:700;margin-top:2px}
+
+/* tablas */
+.tblwrap{max-height:430px;overflow:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+table.tb{width:100%;border-collapse:collapse;font-size:14px}
+.tb th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px;border-bottom:2px solid var(--line);position:sticky;top:0;background:#fff;z-index:1}
+.tb td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tb tr:hover td{background:#f7f9fd}
+.tb .num{text-align:right}
+
+/* historia */
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{background:#fff;border:2px solid var(--line);border-radius:18px;padding:18px;cursor:pointer;transition:.2s;position:relative}
+.step:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.step.on{border-color:var(--blue);box-shadow:0 10px 30px rgba(0,113,206,.18)}
+.step .n{position:absolute;top:-13px;left:16px;background:var(--blue);color:#fff;font-weight:800;border-radius:999px;width:28px;height:28px;display:grid;place-items:center;font-size:14px}
+.step .ic{font-size:38px}
+.step h4{margin:6px 0 4px;font-size:17px}
+.step p{margin:0;font-size:14px;color:var(--muted)}
+.sdetail{margin-top:18px;background:#fff;border-radius:18px;padding:22px;border:1px solid var(--line);box-shadow:var(--sh);display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:center;min-height:250px}
+.sdetail h3{margin:0 0 8px;font-size:22px}
+.probs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.prob{border-radius:18px;padding:22px;color:#fff}
+.prob.op{background:linear-gradient(135deg,#0b5aa6,#0071ce)}
+.prob.et{background:linear-gradient(135deg,#a3172a,#e5384a)}
+.prob h3{margin:0 0 6px;font-size:22px}
+.prob p{margin:0;opacity:.94}
+.risks{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.risk{flex:1;min-width:240px;background:#fff;border:1px dashed #c9d1df;border-radius:14px;padding:14px;font-size:14px}
+
+/* flujo */
+.flow{display:grid;grid-template-columns:repeat(6,1fr);gap:26px;margin:10px 0 14px}
+.node{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.18);border-radius:16px;padding:16px 10px;text-align:center;cursor:pointer;transition:.2s;position:relative}
+.node:not(:last-child)::after{content:"➜";position:absolute;right:-22px;top:50%;transform:translateY(-50%);color:var(--yel);font-size:18px}
+.node:hover,.node.on{background:rgba(255,194,32,.14);border-color:var(--yel);transform:translateY(-3px)}
+.node .ic{font-size:34px}
+.node b{display:block;font-size:15px;margin-top:4px}
+.node small{color:#9fb1cf;font-size:12px}
+.node.fs{background:rgba(0,113,206,.35);border-color:#59a6ff}
+.loop{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.loopbox{border:1.5px dashed rgba(255,255,255,.3);border-radius:14px;padding:12px 16px;color:#c9d5ea;font-size:14px}
+.ndetail{background:#fff;color:var(--ink);border-radius:16px;padding:18px 20px;margin:14px 0 28px;display:flex;gap:16px;align-items:center;min-height:86px}
+.ndetail .ic{font-size:44px}
+.pillars{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.pillar{background:#fff;color:var(--ink);border-radius:18px;padding:20px;border-top:6px solid var(--c)}
+.pillar .ic{font-size:30px}
+.pillar h4{margin:6px 0;font-size:17px}
+.pillar p{margin:0;font-size:14px;color:var(--muted)}
+.pillar .cl{margin-top:10px}
+
+/* simulador */
+.simctl{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:flex-end;margin-bottom:18px}
+.simctl label{display:flex;flex-direction:column;font-size:12px;font-weight:700;color:var(--muted);gap:4px;text-transform:uppercase;letter-spacing:.04em}
+.simctl select{min-width:230px}
+.simctl input[type=range]{min-width:190px}
+select,input[type=number],input[type=text],textarea{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:80px;resize:vertical}
+input[type=range]{accent-color:var(--blue)}
+.seg{display:inline-flex;background:#eef2f8;border-radius:11px;padding:3px}
+.seg button{border:0;background:transparent;padding:8px 13px;border-radius:9px;font-weight:700;cursor:pointer;color:var(--muted);font-size:13px}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.seg.fs button.on[data-v="1"]{background:var(--green);color:#fff}
+.seg.fs button.on[data-v="0"]{background:var(--red);color:#fff}
+.sim{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.legend i.dash{height:0;border-top:3px dashed}
+.stage-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.stage-top .big{font-size:34px;font-weight:900;line-height:1}
+.stage-row{display:flex;gap:16px;align-items:center}
+.lbl{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 0 5px}
+.pickers{display:flex;flex-wrap:wrap;gap:4px;min-height:32px}
+.pk{width:20px;height:30px}
+.pk .h,.pk .b{fill:var(--blue)}
+.pk.add .h,.pk.add .b{fill:var(--green)}
+.pk.idle .h,.pk.idle .b{fill:#a9c9ea}
+.pk.miss .h,.pk.miss .b{fill:none;stroke:var(--red);stroke-width:1.6;stroke-dasharray:3 2}
+.qbar{display:flex;height:22px;border-radius:8px;overflow:hidden;background:#eef2f8}
+.qbar div{transition:width .5s;height:100%}
+#qCap{background:var(--blue)}
+#qLate{background:repeating-linear-gradient(45deg,var(--red),var(--red) 6px,#f06b78 6px,#f06b78 12px)}
+.stress{height:12px;border-radius:999px;background:#eef2f8;overflow:hidden}
+.stress div{height:100%;border-radius:999px;transition:width .5s,background .5s}
+.feed{max-height:250px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding-right:4px}
+.ev{display:flex;gap:10px;font-size:13.5px;padding:8px 10px;border-radius:10px;background:#f6f8fc;border-left:4px solid var(--c);animation:slidein .35s}
+.ev .d{font-weight:800;color:var(--c);min-width:34px}
+@keyframes slidein{from{opacity:0;transform:translateX(-10px)}}
+.cmp{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:14px}
+.cmp td{padding:9px 12px;background:#f6f8fc}
+.cmp td:first-child{border-radius:10px 0 0 10px;font-weight:600}
+.cmp td:last-child{border-radius:0 10px 10px 0}
+.cmp .bad{color:var(--red);font-weight:800}
+.cmp .good{color:var(--green);font-weight:800}
+.cmp th{font-size:12px;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 12px}
+.waiting{padding:22px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:14px}
+
+/* gráficos */
+.chartbox{position:relative}
+svg.chart text.ax{font-size:11px;fill:#7a8496}
+svg.chart line.grid{stroke:#e9edf4}
+svg.chart text.mk{font-size:11px;font-weight:800}
+.tip{position:absolute;display:none;pointer-events:none;background:#0b1b33;color:#fff;border-radius:10px;padding:9px 12px;font-size:12.5px;z-index:5;min-width:180px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.tip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.heat{border-collapse:separate;border-spacing:5px;width:100%}
+.heat td.c{text-align:center;font-weight:800;border-radius:8px;color:#18202f;min-width:80px;padding:10px 4px}
+.heat th{font-size:12px;color:var(--muted);font-weight:700}
+.heat td.rh{font-weight:700;font-size:14px;white-space:nowrap}
+
+/* plataforma */
+.app{display:grid;grid-template-columns:280px 1fr;background:#fff;border-radius:24px;box-shadow:0 20px 60px rgba(16,30,60,.15);overflow:hidden;min-height:760px;border:1px solid var(--line)}
+.app-side{background:linear-gradient(180deg,#0b1b33,#0d2a52);color:#fff;padding:22px 18px;display:flex;flex-direction:column;gap:8px}
+.app-side .brand{font-weight:900;font-size:22px}
+.app-side .brand span{color:var(--yel)}
+.app-side .cap{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:#8ea2c4;font-weight:800;margin-top:10px}
+.role{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;cursor:pointer;border:1.5px solid transparent;transition:.15s;text-align:left;background:transparent;color:#dbe5f5;width:100%}
+.role:hover{background:rgba(255,255,255,.07)}
+.role.on{background:rgba(255,194,32,.14);border-color:var(--yel);color:#fff}
+.role .ic{font-size:22px}
+.role b{display:block;font-size:14px}
+.role small{color:#9fb1cf;font-size:11.5px;line-height:1.25;display:block}
+.app-side select{width:100%;margin-top:4px}
+.perm{background:rgba(255,255,255,.07);border-radius:12px;padding:12px;font-size:13px;color:#c9d5ea}
+.perm b{color:var(--yel)}
+.app-main{padding:22px 26px;min-width:0}
+.app-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:2px solid var(--line);margin-bottom:18px}
+.tab{border:0;background:transparent;padding:10px 12px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;font-size:14px;display:flex;align-items:center;gap:6px}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--blue);border-color:var(--blue)}
+.tab .cnt{background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 6px;min-width:18px;text-align:center}
+.concept{background:linear-gradient(90deg,#eef5ff,#f8fbff);border:1px solid #cfe2fb;border-radius:14px;padding:12px 16px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start;font-size:14px}
+.concept .ic{font-size:24px}
+.concept b{color:var(--dblue)}
+.stores{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.store{border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;transition:.15s;background:#fff;border-left:6px solid var(--c)}
+.store:hover{transform:translateY(-2px);box-shadow:var(--sh)}
+.store>b{display:block}
+.bars2 .row{display:grid;grid-template-columns:210px 1fr 90px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bars2 .track{height:16px;background:#eef2f8;border-radius:999px;overflow:hidden}
+.bars2 .fill{height:100%;border-radius:999px;transition:width .8s}
+.lifecycle{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.lc{padding:8px 12px;border-radius:10px;background:#eef2f8;font-size:13px;font-weight:700}
+.lc.hot{background:#fde3e6;color:#b4182b}
+.dset{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);margin-bottom:8px;background:#fff}
+.dset.bad{border-color:#f4a6af;background:#fff6f7}
+.switch{position:relative;width:46px;height:26px;flex:none;display:inline-block}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#cdd5e2;border-radius:999px;cursor:pointer;transition:.2s}
+.switch span::before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--green)}
+.switch input:checked+span::before{transform:translateX(20px)}
+.checks div{padding:6px 0;font-size:14px}
+.raci td.c{text-align:center;font-weight:800}
+.timeline{display:flex;margin:10px 0 4px}
+.tl{flex:1;text-align:center;font-size:12px;color:var(--muted);position:relative;padding-top:24px}
+.tl::before{content:"";position:absolute;top:8px;left:0;right:0;height:3px;background:var(--line)}
+.tl::after{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:#cdd5e2;border:3px solid #fff;box-shadow:0 0 0 1px #cdd5e2}
+.tl.done::before{background:var(--green)}
+.tl.done::after{background:var(--green);box-shadow:0 0 0 1px var(--green)}
+.tl.done{color:var(--ink);font-weight:700}
+.pencard{border:1.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:#fff}
+.pencard.unf{border-color:#f4c27a;background:#fffbf3}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.minibar{display:flex;gap:3px;align-items:flex-end;height:46px}
+.minibar span{flex:1;border-radius:4px 4px 0 0}
+
+/* ética */
+.flips{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.flip{perspective:1100px;height:300px;cursor:pointer}
+.flip .in{position:relative;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:18px;padding:20px;display:flex;flex-direction:column}
+.face.front{background:#fff;border:1px solid var(--line);box-shadow:var(--sh)}
+.face.back{background:linear-gradient(150deg,#0b5aa6,#003c82);color:#fff;transform:rotateY(180deg)}
+.face .ic{font-size:40px}
+.face h4{margin:8px 0 6px;font-size:18px}
+.face p{margin:0;font-size:14px}
+.face.front p{color:var(--muted)}
+.face .hint{margin-top:auto;font-size:12px;color:var(--blue);font-weight:700}
+.face.back .btn{margin-top:auto;align-self:flex-start}
+.countdown{display:flex;gap:22px;align-items:center;background:linear-gradient(135deg,#a3172a,#e5384a);color:#fff;border-radius:18px;padding:20px 24px;margin-top:22px}
+.countdown .v{font-size:56px;font-weight:900;line-height:1}
+
+/* impacto */
+.imp .row{display:grid;grid-template-columns:250px 1fr;gap:16px;align-items:center;margin:16px 0}
+.imp .pair{display:flex;flex-direction:column;gap:5px}
+.imp .bar{height:26px;border-radius:8px;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;padding:0 10px;white-space:nowrap;transition:width 1.2s;width:0}
+.road{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.phase{background:#fff;color:var(--ink);border-radius:16px;padding:18px;border:1px solid var(--line)}
+.phase .m{font-size:12px;font-weight:800;color:var(--blue);text-transform:uppercase}
+.phase h4{margin:4px 0 6px}
+.phase p{margin:0;font-size:14px;color:var(--muted)}
+.quote{font-size:26px;font-weight:800;text-align:center;max-width:920px;margin:44px auto 0;line-height:1.3}
+.quote span{color:var(--yel)}
+footer{background:#081428;color:#8ea2c4;text-align:center;padding:26px;font-size:13px}
+
+/* modal, toast, tour */
+.modal{position:fixed;inset:0;background:rgba(8,18,36,.62);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.open{display:flex}
+.mbox{background:#fff;border-radius:20px;max-width:660px;width:100%;max-height:92vh;overflow:auto;padding:26px;position:relative;animation:pop .25s}
+.mbox.wide{max-width:880px}
+.mbox .x{position:absolute;top:12px;right:14px;border:0;background:#eef2f8;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px}
+.mbox h3{margin:0 0 8px;font-size:22px;padding-right:30px}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;cursor:pointer}
+.opt.sel{border-color:var(--blue);background:#f0f7ff}
+.opt input{margin-top:4px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.sugg button{border:1px solid var(--line);background:#f6f8fc;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.toast{position:fixed;right:22px;bottom:22px;z-index:130;display:flex;flex-direction:column;gap:8px}
+.toast div{background:#0b1b33;color:#fff;padding:12px 16px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:slidein .3s;max-width:380px;font-size:14px;border-left:5px solid var(--c,var(--green))}
+.tour-spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(8,18,36,.72);z-index:120;transition:all .35s;pointer-events:none;border:2px solid var(--yel)}
+.tour-tip{position:fixed;z-index:121;background:#fff;border-radius:16px;width:380px;padding:18px 20px;box-shadow:0 14px 40px rgba(0,0,0,.35);transition:all .35s}
+.tour-tip h4{margin:0 0 6px;font-size:18px}
+.tour-tip p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.tour-tip .nav2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s}
+.rv.in{opacity:1;transform:none}
+
+@media (max-width:1050px){
+  .hero .wrap,.g2,.g3,.sim,.sdetail,.probs,.loop,.app{grid-template-columns:1fr}
+  .story,.pillars,.flips,.road{grid-template-columns:1fr 1fr}
+  .flow{grid-template-columns:repeat(3,1fr)}
+  .node::after{display:none}
+  .nav a.lnk{display:none}
+  .hero h1{font-size:54px}
+}
+@media print{.nav,.modal,.toast,footer{display:none}}
+
+body.console{background:#eef1f7;overflow:hidden}
+.shell{display:grid;grid-template-columns:250px 1fr;grid-template-rows:62px 1fr;height:100vh}
+.side{grid-row:1/3;background:linear-gradient(180deg,#0b1b33,#0c2447);color:#cfd9ea;display:flex;flex-direction:column;padding:16px 12px;overflow:auto}
+.side .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:21px;color:#fff;padding:2px 8px 4px}
+.side .brand span{color:var(--yel)}
+.side .env{font-size:11.5px;color:#8ea2c4;padding:0 8px 12px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:6px}
+.side .grp{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;color:#6f84a8;font-weight:800;margin:14px 10px 6px}
+.nav-i{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;font-size:14px;font-weight:600;color:#cfd9ea;border:0;background:transparent;width:100%;text-align:left}
+.nav-i:hover{background:rgba(255,255,255,.06)}
+.nav-i.on{background:linear-gradient(90deg,rgba(0,113,206,.5),rgba(0,113,206,.12));color:#fff;box-shadow:inset 3px 0 0 var(--yel)}
+.nav-i .b{margin-left:auto;background:var(--red);color:#fff;border-radius:999px;font-size:11px;padding:0 7px;font-weight:800}
+.side .foot{margin-top:auto;font-size:11.5px;color:#6f84a8;padding:12px 8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.top{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 22px;position:relative}
+.top .crumb{font-weight:800;font-size:17px;line-height:1.15}
+.top .crumb small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.top .sp{flex:1}
+.search{background:#f2f4f8;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:280px;font-size:13px}
+.live{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.bell{position:relative;cursor:pointer;font-size:20px;background:none;border:0;padding:4px}
+.bell .dot{position:absolute;top:-3px;right:-6px;background:var(--red);color:#fff;font-size:10px;border-radius:999px;padding:0 5px;font-weight:800}
+.avatar{display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.2}
+.avatar .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.avatar small{color:var(--muted);display:block}
+.main{overflow:auto;padding:22px 26px 50px}
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.vh h1{margin:0;font-size:25px;letter-spacing:-.01em}
+.vh p{margin:3px 0 0;color:var(--muted);font-size:14px;max-width:820px}
+.vh .acts{display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}.c21{grid-template-columns:1.7fr 1fr}.c12{grid-template-columns:1fr 1.7fr}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 2px 10px rgba(16,30,60,.04);min-width:0}
+.panel h3{margin:0 0 2px;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.panel .sub{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters label{font-size:11.5px;font-weight:800;color:var(--muted);text-transform:uppercase;display:flex;flex-direction:column;gap:3px}
+.kpi .v small{font-size:13px;color:var(--muted);font-weight:700}
+.sem{width:11px;height:11px;border-radius:50%;display:inline-block;vertical-align:middle}
+.notif{position:absolute;top:58px;right:110px;width:400px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.18);z-index:80;display:none;max-height:480px;overflow:auto}
+.notif.open{display:block}
+.notif .hd{padding:12px 14px;font-weight:800;border-bottom:1px solid var(--line)}
+.notif .it{padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px;display:flex;gap:10px;cursor:pointer}
+.notif .it:hover{background:#f7f9fd}
+.sev{font-weight:800;font-size:11px;padding:2px 8px;border-radius:6px;color:#fff;white-space:nowrap}
+.sev-Crítico{background:#a3172a}.sev-Alto{background:#e5384a}.sev-Medio{background:#ff8a1f}.sev-Bajo{background:#1fa463}
+.st-Abierto{background:#fde3e6;color:#b4182b}.st-En{background:#fff3cc;color:#8a6200}.st-Cerrado{background:#dcf5e7;color:#0f7a43}
+.checkrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.checkrow:last-child{border-bottom:0}
+.hbar{display:grid;grid-template-columns:190px 1fr 70px;gap:10px;align-items:center;margin:7px 0;font-size:13.5px}
+.hbar .tr{height:14px;background:#eef2f8;border-radius:999px;overflow:hidden;position:relative}
+.hbar .fl{height:100%;border-radius:999px}
+.dheat{border-collapse:separate;border-spacing:3px;width:100%;font-size:12.5px}
+.dheat td.c{text-align:center;font-weight:800;border-radius:6px;padding:7px 2px;min-width:38px}
+.dheat td.rh{white-space:nowrap;font-weight:700;padding-right:8px}
+.dheat th{color:var(--muted);font-weight:700;font-size:11.5px}
+.flag{font-weight:800}
+.ctrl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.ctrl:last-child{border-bottom:0}
+.ctrl>div:first-child{min-width:0}
+.tl b{color:var(--ink)}
+.report{max-width:920px;margin:0 auto;background:#fff;padding:44px 54px;border-radius:14px;border:1px solid var(--line);box-shadow:var(--sh)}
+.report h1{font-size:28px;margin:0 0 4px}
+.report h2{font-size:19px;margin:26px 0 8px;color:var(--dblue);border-bottom:2px solid var(--line);padding-bottom:4px}
+.report p,.report li{font-size:14.5px}
+.report table{width:100%;border-collapse:collapse;font-size:13px}
+.report td,.report th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.report th{background:#f4f6fb}
+.plan3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plan3>div{border:1px solid var(--line);border-radius:12px;padding:12px;border-top:5px solid var(--c)}
+.plan3 h4{margin:0 0 6px}
+.plan3 ul{margin:0;padding-left:18px}
+.toolbar{display:flex;gap:8px;justify-content:flex-end;margin:0 auto 12px;max-width:920px}
+@media (max-width:980px){.c2,.c3,.c21,.c12{grid-template-columns:1fr}.search{display:none}}
+@media print{
+  body.console{overflow:visible;background:#fff}
+  .side,.top,.noprint,.toolbar{display:none!important}
+  .shell{display:block;height:auto}
+  .main{overflow:visible;padding:0}
+  .report{border:0;box-shadow:none;padding:0;max-width:none}
+}
+
+</style>
+</head>
+<body class="console">
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <header class="top" id="top"></header>
+  <main class="main" id="view"></main>
+</div>
+<div class="notif" id="notif"></div>
+<div class="modal" id="modal"><div class="mbox" id="mbox"><button class="x" id="mclose">✕</button><div id="mbody"></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ============================================================ utilidades */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const fmt = n => Math.round(n).toLocaleString('es-CL');
+const fmt1 = n => n.toLocaleString('es-CL', {maximumFractionDigits: 1});
+const clp = n => '$' + fmt(n);
+const pct = (n, d = 0) => (n > 0 ? '+' : '') + n.toFixed(d).replace('.', ',') + '%';
+const pctc = n => Math.floor(n * 100) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const sum = (a, f = x => x) => a.reduce((s, x) => s + f(x), 0);
+function mulberry(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+function quantile(a, q) { const s = [...a].sort((x, y) => x - y); const i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); }
+function mix(c1, c2, t) {
+  const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const a = p(c1), b = p(c2);
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function go(id) { const el = document.getElementById(id); if (el) el.scrollIntoView({behavior: 'smooth'}); }
+
+/* ============================================================ datos simulados (ficticios) */
+const PROD = 18;      // pedidos que completa un picker por turno
+const MULTA = 1500;   // CLP por pedido no cumplido (sistema original)
+const DAYS = 10;
+const CUR = 4;        // índice de la campaña actual
+const STORES = [
+  {id: 'AC-01', name: 'aCuenta Maipú', fmt: 'aCuenta', base: 95},
+  {id: 'AC-02', name: 'aCuenta La Florida', fmt: 'aCuenta', base: 88},
+  {id: 'AC-03', name: 'aCuenta Puente Alto', fmt: 'aCuenta', base: 102},
+  {id: 'CM-01', name: 'Central Mayorista Quilicura', fmt: 'Central Mayorista', base: 118},
+  {id: 'CM-02', name: 'Central Mayorista San Bernardo', fmt: 'Central Mayorista', base: 110},
+  {id: 'LD-01', name: 'Líder Ñuñoa', fmt: 'Líder', base: 138},
+  {id: 'LD-02', name: 'Líder Maipú', fmt: 'Líder', base: 130},
+];
+const FORMATS = ['aCuenta', 'Central Mayorista', 'Líder'];
+const FMT_COLOR = {'aCuenta': '#e5384a', 'Central Mayorista': '#0071ce', 'Líder': '#1fa463'};
+const CAMPS = ['Cyber Mayo', 'Fiestas Patrias', 'Black Friday', 'Navidad', 'Cyber Noviembre (actual)'];
+const FMT_BIAS = {'aCuenta': -0.36, 'Central Mayorista': 0.24, 'Líder': 0.0};
+const storeById = id => STORES.find(s => s.id === id);
+const peak = d => 1 + 0.9 * Math.exp(-((d - 6) ** 2) / 8);
+
+function series(si, ci, biasOverride) {
+  const st = STORES[si], r = mulberry(1000 + ci * 37 + si * 101);
+  const base = st.base * (0.9 + 0.2 * r());
+  let bias = FMT_BIAS[st.fmt];
+  if (st.fmt === 'Líder' && ci === 1) bias = -0.32;         // un error aislado
+  if (biasOverride != null) bias = biasOverride;
+  const real = [], fc = [];
+  for (let d = 1; d <= DAYS; d++) {
+    const p = peak(d);
+    const rv = Math.max(12, Math.round(base * p * (1 + 0.07 * gauss(r))));
+    const e = bias * ((p - 1) / 0.9) * 1.1 + 0.045 * gauss(r);
+    real.push(rv);
+    fc.push(Math.max(10, Math.round(rv * (1 + e))));
+  }
+  return {real, fc};
+}
+
+// error de la IA en días normales (fuera de campaña) -> base para definir el umbral con datos
+const NORMAL_ERR = (() => { const r = mulberry(77), a = []; for (let i = 0; i < STORES.length * 90; i++) a.push(Math.abs(0.075 * gauss(r) + 0.01) * 100); return a; })();
+const P90 = Math.round(quantile(NORMAL_ERR, 0.9) * 10) / 10;
+
+// trabajadores (ficticios)
+const FN = ['Camila', 'Diego', 'Valentina', 'Matías', 'Fernanda', 'Ignacio', 'Javiera', 'Benjamín', 'Constanza', 'Tomás', 'Catalina', 'Felipe', 'Antonia', 'Vicente', 'Daniela', 'Nicolás', 'Francisca', 'Joaquín', 'Isidora', 'Cristóbal', 'Martina', 'Agustín', 'Sofía', 'Lucas'];
+const LN = ['Soto', 'Fuentes', 'Reyes', 'Castro', 'Silva', 'Morales', 'Torres', 'Vargas', 'Herrera', 'Jiménez', 'Rivas', 'Contreras', 'Gutiérrez', 'Araya', 'Espinoza', 'Tapia', 'Núñez', 'Sepúlveda', 'Vera', 'Lagos'];
+const WORKERS = [];
+const WK = {};
+(() => {
+  const r = mulberry(9);
+  let n = 1;
+  STORES.forEach((st, si) => {
+    const s = series(si, CUR);
+    const maxp = Math.max(...s.fc.map(f => Math.ceil(f / PROD)), ...s.real.map(x => Math.ceil(x / PROD))) + 2;
+    for (let k = 0; k < maxp; k++) {
+      let name = FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)];
+      let contract = r() < 0.65 ? 'Walmart' : 'Outsourcing';
+      let role = 'Picker';
+      if (n === 1) { name = 'José “Pepe” Rojas'; contract = 'Walmart'; }
+      if (n === 2) { name = 'Patricia “Paty” Muñoz'; contract = 'Outsourcing'; }
+      const w = {id: 'PK-' + String(n).padStart(4, '0'), name, store: st.id, contract, role, months: 3 + Math.floor(r() * 70)};
+      WORKERS.push(w); WK[w.id] = w; n++;
+    }
+  });
+})();
+
+function penaltiesFor(si, days, fs) {
+  const st = STORES[si], ws = WORKERS.filter(w => w.store === st.id), r = mulberry(500 + si * 13), out = [];
+  days.forEach((dy, di) => {
+    const draws = Array.from({length: 40}, () => r());
+    if (dy.late <= 0) return;
+    const assigned = dy.real / dy.pick;
+    for (let k = 0; k < dy.pick; k++) {
+      const w = ws[(k + di * 3) % ws.length];
+      const done = Math.min(assigned, PROD * (0.93 + 0.11 * draws[k]));
+      if (done < assigned - 0.5) {
+        const amt = Math.round((assigned - done) * MULTA / 10) * 10;
+        const unfair = dy.cov < 0.95;
+        out.push({id: `PEN-${st.id.replace('-', '')}-${String(dy.d).padStart(2, '0')}-${w.id.slice(3)}`, worker: w.id, store: st.id, si,
+          day: dy.d, assigned: Math.round(assigned), done: Math.round(done), amt, cov: dy.cov, pick: dy.pick, need: dy.need,
+          unfair, charged: fs ? (unfair ? 0 : amt) : amt});
+      }
+    }
+  });
+  return out;
+}
+
+/* Escenario de una tienda en la campaña actual.
+   fs: FairShift activo · thr: umbral % · bias: error de la IA · decision: 'ajustar' | 'mantener' */
+function scenario(si, o = {}) {
+  const fs = !!o.fs, thr = o.thr ?? P90, dec = o.decision || 'ajustar';
+  const s = series(si, CUR, o.bias);
+  const days = [];
+  let alertDay = -1, adjusted = false, open = false, blocked = 0, extra = 0;
+  for (let i = 0; i < DAYS; i++) {
+    const real = s.real[i], fc = s.fc[i];
+    const ia = Math.max(2, Math.ceil(fc / PROD));
+    let pick = ia, src = 'ia';
+    if (fs && i > 0) {
+      if (adjusted) {
+        const est = Math.max(fc, s.real[i - 1] * 1.06);
+        const p2 = Math.max(2, Math.ceil(est / PROD));
+        if (p2 > pick) { pick = p2; src = 'humano'; }
+      }
+      if (open && pick < days[i - 1].pick) { pick = days[i - 1].pick; if (src !== 'humano') src = 'bloqueo'; blocked++; }
+    }
+    const cap = pick * PROD, need = Math.max(2, Math.ceil(real / PROD));
+    const late = Math.max(0, real - cap), cov = cap / real, err = (fc / real - 1) * 100;
+    const dy = {d: i + 1, real, fc, ia, pick, cap, need, late, cov, err, src, alert: false};
+    if (fs && alertDay < 0 && Math.abs(err) > thr) { dy.alert = true; alertDay = i; open = true; if (dec === 'ajustar') adjusted = true; }
+    extra += Math.max(0, pick - ia);
+    days.push(dy);
+  }
+  const pens = penaltiesFor(si, days, fs);
+  return {si, days, alertDay, blocked, pens, extra,
+    late: sum(days, d => d.late), over: days.filter(d => d.cov < 0.95).length,
+    penN: pens.filter(p => p.charged > 0).length, unfairN: pens.filter(p => p.unfair).length,
+    unfairCharged: sum(pens.filter(p => p.unfair), p => p.charged), charged: sum(pens, p => p.charged),
+    surplus: sum(days, d => Math.max(0, d.pick - d.need))};
+}
+
+function aggregate(o) {
+  const acc = {late: 0, over: 0, penN: 0, charged: 0, unfairN: 0, unfairCharged: 0, extra: 0};
+  STORES.forEach((s, si) => { const r = scenario(si, o); Object.keys(acc).forEach(k => acc[k] += r[k]); });
+  return acc;
+}
+
+/* ============================================================ estado de la plataforma (persistente) */
+const KEY = 'fairshift_demo_v2';
+const DEF = () => ({role: 'comite', sup: 'AC-01', worker: 'PK-0001', tab: 'panel', thrMode: 'p90', thrManual: 20,
+  alertRev: {}, penRev: {}, requests: [], log: [], eipd: {}, model: null, monStore: 'AC-01', monCamp: CUR, onlyUnfair: true, penStore: 'all'});
+let ST = (() => { try { return Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return DEF(); } })();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(ST)); } catch (e) { /* sin almacenamiento */ } }
+const thr = () => ST.thrMode === 'p90' ? P90 : ST.thrManual;
+
+/* ============================================================ UI común */
+function toast(msg, color = 'var(--green)') {
+  const d = document.createElement('div'); d.style.setProperty('--c', color); d.innerHTML = msg;
+  $('#toast').appendChild(d); setTimeout(() => d.remove(), 4200);
+}
+let modalLocked = false;
+function modal(html, {wide = false, locked = false} = {}) {
+  $('#mbody').innerHTML = html; $('#mbox').classList.toggle('wide', wide);
+  modalLocked = locked; $('#mclose').style.display = locked ? 'none' : '';
+  $('#modal').classList.add('open'); return $('#mbody');
+}
+function closeModal() { $('#modal').classList.remove('open'); modalLocked = false; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modalLocked) closeModal(); });
+
+// opciones tipo radio + justificación obligatoria
+function bindDecision(root, onOk, {min = 15} = {}) {
+  const opts = $$('.opt', root), ta = $('textarea', root), btn = $('[data-ok]', root);
+  const val = () => { const c = $('input[type=radio]:checked', root); return c ? c.value : null; };
+  const check = () => { btn.disabled = !(val() && ta.value.trim().length >= min); opts.forEach(o => o.classList.toggle('sel', $('input', o).checked)); };
+  opts.forEach(o => o.addEventListener('click', () => { $('input', o).checked = true; check(); }));
+  $$('.sugg button', root).forEach(b => b.addEventListener('click', () => { ta.value = b.textContent; check(); }));
+  ta.addEventListener('input', check); check();
+  btn.addEventListener('click', () => onOk(val(), ta.value.trim()));
+}
+
+const ROLES = {
+  comite: {name: 'Comité de Ética y Datos', icon: '🏛️', user: 'comite.etica', desc: 'Supervisa todo con datos seudonimizados',
+    perm: 'Ve todas las tiendas con <b>datos individuales seudonimizados</b>. Aprueba EIPD y umbrales, revisa penalizaciones y responde solicitudes.',
+    tabs: ['panel', 'monitoreo', 'sesgos', 'alertas', 'penalizaciones', 'solicitudes', 'datos', 'eipd', 'gobernanza', 'bitacora']},
+  analista: {name: 'Analista de Control de Gestión', icon: '📊', user: 'analista.cg', desc: 'Audita el modelo con datos agregados',
+    perm: 'Ve <b>solo datos agregados</b>: pronósticos, sesgos, alertas y riesgos. <b>No</b> ve datos individuales de trabajadores.',
+    tabs: ['panel', 'monitoreo', 'sesgos', 'alertas', 'penalizaciones', 'datos', 'eipd', 'gobernanza', 'bitacora']},
+  supervisora: {name: 'Supervisora de tienda', icon: '👩‍💼', desc: 'Solo su tienda; decide ajustes',
+    perm: 'Ve <b>solo su tienda</b>, con nombres de su equipo. Revisa alertas de capacidad y penalizaciones, siempre con justificación.',
+    tabs: ['panel', 'monitoreo', 'alertas', 'penalizaciones', 'solicitudes']},
+  trabajador: {name: 'Trabajador/a (portal)', icon: '🙋', desc: 'Solo sus datos y sus derechos',
+    perm: 'Ve <b>solo sus propios datos</b>: explicación de cada penalización y derechos ARCO+ / art. 8 bis (Ley 21.719).',
+    tabs: ['portal']},
+};
+const TABS = {panel: ['📌', 'Panel'], monitoreo: ['📈', 'Monitoreo'], sesgos: ['🔍', 'Sesgos'], alertas: ['🚨', 'Alertas'],
+  penalizaciones: ['🧾', 'Penalizaciones'], solicitudes: ['📬', 'Solicitudes'], datos: ['🔒', 'Datos'], eipd: ['📋', 'EIPD'],
+  gobernanza: ['🏛️', 'Gobernanza'], bitacora: ['📜', 'Bitácora'], portal: ['🙋', 'Mi portal']};
+function userName() { return ST.role === 'supervisora' ? 'sup.' + ST.sup : ST.role === 'trabajador' ? ST.worker : ROLES[ST.role].user; }
+function log(action, obj, detail = '') {
+  ST.log.push({ts: new Date().toLocaleString('es-CL'), role: ROLES[ST.role].name, user: userName(), action, obj, detail});
+  save();
+}
+
+/* ============================================================ gráficos SVG (sin librerías) */
+function niceMax(v) { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+
+function chart(el, {labels, bars = [], lines = [], h = 300, ymax, yfmt = fmt, marks = [], hline = null}) {
+  const W = Math.max(el.clientWidth || 0, 360), H = h, m = {l: 48, r: 14, t: 18, b: 28};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const vals = [...bars.flatMap(b => b.data), ...lines.flatMap(l => l.data)].filter(v => v != null);
+  const max = ymax || niceMax(Math.max(1, ...vals) * 1.05);
+  const n = labels.length, bw = iw / n;
+  const x = i => m.l + bw * i + bw / 2, y = v => m.t + ih - (v / max) * ih;
+  const col = (c, i) => Array.isArray(c) ? c[i] : c;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}">`;
+  for (let k = 0; k <= 5; k++) { const v = max * k / 5; s += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${yfmt(v)}</text>`; }
+  labels.forEach((lb, i) => s += `<text class="ax" x="${x(i)}" y="${H - 8}" text-anchor="middle">${lb}</text>`);
+  marks.forEach(mk => { s += `<rect x="${m.l + bw * mk.i}" y="${m.t}" width="${bw}" height="${ih}" fill="${mk.color}" opacity=".13" rx="6"/>`; if (mk.label) s += `<text class="mk" x="${x(mk.i)}" y="${m.t + 12}" text-anchor="middle" fill="${mk.color}">${mk.label}</text>`; });
+  const nb = bars.length;
+  bars.forEach((b, j) => {
+    const w = bw * 0.62 / nb;
+    b.data.forEach((v, i) => { if (v == null) return; const bx = m.l + bw * i + bw * 0.19 + w * j; s += `<rect x="${bx}" y="${y(v)}" width="${Math.max(2, w - 2)}" height="${m.t + ih - y(v)}" rx="4" fill="${col(b.color, i)}"/>`; });
+  });
+  if (hline) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(hline.v)}" y2="${y(hline.v)}" stroke="${hline.color}" stroke-width="2" stroke-dasharray="6 5"/><text class="mk" x="${W - m.r - 4}" y="${y(hline.v) - 6}" text-anchor="end" fill="${hline.color}">${hline.label}</text>`;
+  lines.forEach(l => {
+    const pts = l.data.map((v, i) => v == null ? null : [x(i), y(v)]).filter(Boolean);
+    if (!pts.length) return;
+    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${l.color}" stroke-width="${l.w || 3}" ${l.dash ? 'stroke-dasharray="8 6"' : ''} stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${l.dot ?? 4}" fill="${l.color}" stroke="#fff" stroke-width="1.5"/>`);
+  });
+  labels.forEach((lb, i) => s += `<rect class="hz" data-i="${i}" x="${m.l + bw * i}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent"/>`);
+  s += '</svg><div class="tip"></div>';
+  el.classList.add('chartbox'); el.innerHTML = s;
+  const tip = $('.tip', el);
+  $$('.hz', el).forEach(z => {
+    z.addEventListener('mousemove', ev => {
+      const i = +z.dataset.i; let t = `<b>${labels[i]}</b>`;
+      bars.forEach(b => { if (b.data[i] != null) t += `<div><i style="background:${col(b.color, i)}"></i>${b.name}: <b>${yfmt(b.data[i])}</b></div>`; });
+      lines.forEach(l => { if (l.data[i] != null) t += `<div><i style="background:${l.color}"></i>${l.name}: <b>${yfmt(l.data[i])}</b></div>`; });
+      tip.innerHTML = t; tip.style.display = 'block';
+      const r = el.getBoundingClientRect(); let lx = ev.clientX - r.left + 14; if (lx > r.width - 210) lx -= 230;
+      tip.style.left = lx + 'px'; tip.style.top = Math.max(0, ev.clientY - r.top - 20) + 'px';
+    });
+    z.addEventListener('mouseleave', () => tip.style.display = 'none');
+  });
+}
+
+function divColor(v, lim = 30) { const t = clamp(v / lim, -1, 1); return t < 0 ? mix('#ffffff', '#e5384a', -t) : mix('#ffffff', '#0071ce', t); }
+function covColor(c) { return c < 0.8 ? '#fde3e6' : c < 0.95 ? '#fff3cc' : '#dcf5e7'; }
+function covChip(c) { return `<span class="chip ${c < 0.8 ? 'red' : c < 0.95 ? 'yel' : 'green'}">${pctc(c)}</span>`; }
+
+/* ============================================================ personajes */
+function pepeSVG(mood = 'ok', size = 110, vest = '#ffc220') {
+  const eye = {
+    happy: '<path d="M37 47 q4 -4 8 0 M55 47 q4 -4 8 0" stroke="#1b1b1b" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    ok: '<circle cx="41" cy="47" r="3.6" fill="#1b1b1b"/><circle cx="59" cy="47" r="3.6" fill="#1b1b1b"/>',
+    stress: '<circle cx="41" cy="48" r="5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><circle cx="59" cy="48" r="5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><circle cx="41" cy="48" r="2" fill="#1b1b1b"/><circle cx="59" cy="48" r="2" fill="#1b1b1b"/><path d="M34 39 l11 3 M66 39 l-11 3" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>',
+    panic: '<circle cx="41" cy="47" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><circle cx="59" cy="47" r="6.5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/><circle cx="41" cy="47" r="1.8" fill="#1b1b1b"/><circle cx="59" cy="47" r="1.8" fill="#1b1b1b"/><path d="M33 37 l11 4 M67 37 l-11 4" stroke="#1b1b1b" stroke-width="2.5" stroke-linecap="round"/>',
+  }[mood];
+  const mouth = {
+    happy: '<path d="M40 60 q10 11 20 0" stroke="#1b1b1b" stroke-width="3" fill="#7a1f2b" stroke-linecap="round"/>',
+    ok: '<path d="M42 61 q8 6 16 0" stroke="#1b1b1b" stroke-width="3" fill="none" stroke-linecap="round"/>',
+    stress: '<path d="M40 64 l4 -3 l4 3 l4 -3 l4 3 l4 -3" stroke="#1b1b1b" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+    panic: '<ellipse cx="50" cy="64" rx="6" ry="7.5" fill="#7a1f2b" stroke="#1b1b1b" stroke-width="2"/>',
+  }[mood];
+  const sweat = (mood === 'stress' || mood === 'panic') ? '<path d="M75 36 q4 7 0 10 q-4 -3 0 -10z" fill="#6ec1ff"><animateTransform attributeName="transform" type="translate" values="0 0;0 10;0 0" dur="1.2s" repeatCount="indefinite"/></path><path d="M24 42 q4 7 0 10 q-4 -3 0 -10z" fill="#6ec1ff"><animateTransform attributeName="transform" type="translate" values="0 0;0 9;0 0" dur="1.5s" repeatCount="indefinite"/></path>' : '';
+  const shake = mood === 'panic' ? '<animateTransform attributeName="transform" type="translate" values="-1.5 0;1.5 0;-1.5 0" dur=".18s" repeatCount="indefinite"/>' : '';
+  return `<svg viewBox="0 0 100 135" width="${size}" height="${size * 1.35}"><g>${shake}
+    <rect x="26" y="78" width="48" height="52" rx="14" fill="#2a5aa8"/>
+    <rect x="26" y="80" width="17" height="50" rx="8" fill="${vest}"/><rect x="57" y="80" width="17" height="50" rx="8" fill="${vest}"/>
+    <rect x="28" y="104" width="14" height="4" fill="#fff" opacity=".85"/><rect x="58" y="104" width="14" height="4" fill="#fff" opacity=".85"/>
+    <rect x="36" y="86" width="28" height="10" rx="3" fill="#fff"/><text x="50" y="94" font-size="7" font-weight="900" text-anchor="middle" fill="#18202f">PICKER</text>
+    <circle cx="50" cy="50" r="27" fill="#f1c296"/>
+    <path d="M23 46 q2 -26 27 -26 q25 0 27 26 q-6 -14 -27 -14 q-21 0 -27 14z" fill="#3a2614"/>
+    ${eye}${mouth}${sweat}</g></svg>`;
+}
+
+function dotinSVG(size = 90, mood = 'smug') {
+  const eyes = mood === 'sad' ? '<path d="M34 40 q6 -5 12 0 M54 40 q6 -5 12 0" stroke="#3ce6ff" stroke-width="3.5" fill="none"/>'
+    : '<path d="M33 38 h13 M54 38 h13" stroke="#3ce6ff" stroke-width="3.5"/><path d="M35 38 a5 5 0 0 0 10 0 M56 38 a5 5 0 0 0 10 0" fill="#3ce6ff"/>';
+  return `<svg viewBox="0 0 100 120" width="${size}" height="${size * 1.2}">
+    <line x1="50" y1="6" x2="50" y2="18" stroke="#8792a8" stroke-width="3"/><circle cx="50" cy="6" r="5" fill="#1fa463"/>
+    <rect x="18" y="18" width="64" height="48" rx="14" fill="#cdd6e6" stroke="#5d6779" stroke-width="2"/>
+    <rect x="25" y="25" width="50" height="34" rx="9" fill="#0a1628"/>${eyes}
+    <path d="M40 50 q10 6 20 0" stroke="#3ce6ff" stroke-width="3" fill="none"/>
+    <rect x="30" y="70" width="40" height="38" rx="10" fill="#b9c4d8" stroke="#5d6779" stroke-width="2"/>
+    <text x="50" y="94" font-size="14" font-weight="900" text-anchor="middle" fill="#0b5aa6">IA</text>
+    <line x1="30" y1="78" x2="14" y2="96" stroke="#8792a8" stroke-width="6" stroke-linecap="round"/>
+    <line x1="70" y1="78" x2="86" y2="96" stroke="#8792a8" stroke-width="6" stroke-linecap="round"/></svg>`;
+}
+
+function pkIcon(cls = '') { return `<svg class="pk ${cls}" viewBox="0 0 20 30"><circle class="h" cx="10" cy="6" r="5"/><rect class="b" x="3" y="13" width="14" height="16" rx="5"/></svg>`; }
+
+/* ============================================================ consola de auditoría · estado y datos */
+const P95 = Math.round(quantile(NORMAL_ERR, 0.95) * 10) / 10;
+const CBASE = STORES.map((s, si) => scenario(si, {fs: false}));
+const CPENS = CBASE.flatMap(b => b.pens);
+const SLA_H = 24;
+const ME = {user: 'cgp.auditoria', name: 'Equipo Control de Gestión y Personas', ini: 'CG'};
+const CKEY = 'fairshift_console_v1';
+const CDEF = () => ({view: 'resumen', thrMode: 'p90', thrManual: 20, store: 'AC-01', camp: CUR, findings: null, audit: [],
+  access: {}, esc: {}, eipd: {}, heat: 'formato', pensRec: false, redist: false, onlyAnom: false, eipdSent: false,
+  sec: {}, dflt: {}, adm: {stage: 'perfilar', vars: {}, pub: false, appeals: {}}, inc: {cls: 'oiv', svc: true, pd: true, h: 0, sent: {}, prep: {}}, anon: {}, anonDec: null});
+let CS = (() => { try { return Object.assign(CDEF(), JSON.parse(localStorage.getItem(CKEY)) || {}); } catch (e) { return CDEF(); } })();
+function csave() { try { localStorage.setItem(CKEY, JSON.stringify(CS)); } catch (e) { /* sin almacenamiento */ } }
+function audit(action, obj, detail = '') { CS.audit.push({ts: new Date().toLocaleString('es-CL'), user: ME.user, action, obj, detail}); csave(); }
+const thrC = () => CS.thrMode === 'p90' ? P90 : CS.thrMode === 'p95' ? P95 : CS.thrManual;
+
+/* ---------- métricas */
+function metrics(si, ci = CUR) {
+  const s = series(si, ci), errs = s.fc.map((f, i) => (f / s.real[i] - 1) * 100);
+  const b = ci === CUR ? CBASE[si] : null;
+  return {s, errs, mape: sum(errs, Math.abs) / DAYS, bias: sum(errs) / DAYS, late: b ? b.late : null,
+    cov: b ? sum(b.days, d => Math.min(1.2, d.cov)) / DAYS : null, real: sum(s.real), fc: sum(s.fc)};
+}
+function globalMape(ci = CUR) { let e = 0, n = 0; STORES.forEach((s, si) => { const m = metrics(si, ci); e += m.mape; n++; }); return e / n; }
+function fmtBias(f, ci = CUR) { const idx = STORES.map((s, i) => i).filter(i => STORES[i].fmt === f); return sum(idx, i => metrics(i, ci).bias) / idx.length; }
+
+/* ---------- alertas (con revisiones simuladas de las supervisoras) */
+const SEED_ALERT = {'AC-01': {h: 31}, 'AC-02': {h: 6, rev: 'Ajustada a 8 pickers', by: 'sup.AC-02'}, 'AC-03': {h: 18},
+  'CM-01': {h: 27}, 'CM-02': {h: 9, rev: 'Excedente reasignado a AC-02', by: 'sup.CM-02'}, 'LD-01': {h: 4}, 'LD-02': {h: 2}};
+function alertsC() {
+  const t = thrC();
+  return STORES.map((st, si) => {
+    const ds = CBASE[si].days, i = ds.findIndex(d => Math.abs(d.err) > t);
+    if (i < 0) return null;
+    const sd = SEED_ALERT[st.id], red = ds.slice(i + 1).filter((x, k) => x.ia < ds[i + k].ia).length;
+    return {st, si, day: ds[i].d, err: ds[i].err, h: sd.h, rev: sd.rev || null, by: sd.by || null, red,
+      sla: sd.rev ? 'ok' : sd.h > SLA_H ? 'breach' : 'open', esc: !!CS.esc[st.id]};
+  }).filter(Boolean);
+}
+
+/* ---------- registro de accesos a datos (simulado) */
+const ACCESS_LOG = (() => {
+  const r = mulberry(4242), out = [];
+  const normal = [['sup.AC-01', 'Supervisora AC-01', 'Productividad individual', 'Revisión de penalización AC-01'], ['sup.AC-02', 'Supervisora AC-02', 'Productividad individual', 'Revisión de penalización AC-02'],
+    ['modelo.dotin', 'IA Dotín', 'Pedidos por hora y tienda', 'Pronóstico de demanda'], ['modelo.dotin', 'IA Dotín', 'Calendario de campañas', 'Pronóstico de demanda'],
+    ['rrhh.central', 'RR.HH.', 'Licencias médicas', 'Gestión de licencias'], ['rrhh.central', 'RR.HH.', 'Asistencia', 'Liquidación de remuneraciones'],
+    ['comite.etica', 'Comité', 'Productividad individual (seudonimizada)', 'Auditoría de penalizaciones'], ['modelo.dotin', 'IA Dotín', 'Layout y capacidad', 'Recomendación de dotación']];
+  for (let k = 0; k < 26; k++) {
+    const n = normal[Math.floor(r() * normal.length)];
+    const dd = 3 - Math.floor(k / 9);
+    out.push({id: 'AC' + String(k + 1).padStart(3, '0'), d: dd, hh: dd === 3 ? 8 + Math.floor(r() * 4) : 8 + Math.floor(r() * 10), mm: Math.floor(r() * 60), user: n[0], who: n[1], ds: n[2], purpose: n[3], res: 'Permitido', anom: null});
+  }
+  const anoms = [
+    {user: 'sistema.evaluacion', who: 'Sistema de evaluación', ds: 'Asistencia', purpose: 'Cálculo de penalización', res: 'Permitido', anom: 'Finalidad incompatible: la asistencia se recolectó para RR.HH., no para penalizar desempeño.'},
+    {user: 'analista.datos', who: 'Equipo de datos', ds: 'Licencias médicas', purpose: 'Entrenamiento del modelo', res: 'Denegado', anom: 'Intento de usar un dato sensible de salud en el modelo de dotación.'},
+    {user: 'sup.CM-01', who: 'Supervisora CM-01', ds: 'Productividad individual', purpose: 'Consulta trabajadores AC-01', res: 'Permitido', anom: 'Acceso fuera de su tienda: no corresponde a su ámbito (mínimo privilegio).'},
+    {user: 'sistema.evaluacion', who: 'Sistema de evaluación', ds: 'Productividad individual', purpose: 'Penalización automática', res: 'Permitido', anom: 'Decisión individual 100% automatizada sin revisión humana (art. 8 bis).'},
+  ];
+  anoms.forEach((a, k) => out.splice(3 + k * 6, 0, Object.assign({id: 'AX' + (k + 1), d: 3 - k % 2, hh: 9 + k * 2, mm: 7 + k * 11}, a)));
+  return out;
+})();
+const anomPending = () => ACCESS_LOG.filter(a => a.anom && !CS.access[a.id]);
+
+/* ---------- hallazgos */
+function seedFindings() {
+  const unf = CPENS.filter(p => p.unfair), pc = Math.round(unf.length / CPENS.length * 100);
+  const acB = fmtBias('aCuenta'), cmB = fmtBias('Central Mayorista');
+  const def = sum(CBASE.filter((b, i) => STORES[i].fmt === 'aCuenta'), b => sum(b.days, d => Math.max(0, d.need - d.pick)));
+  const sur = sum(CBASE.filter((b, i) => STORES[i].fmt === 'Central Mayorista'), b => sum(b.days, d => Math.max(0, d.pick - d.need)));
+  return [
+    {id: 'H-01', sev: 'Crítico', title: 'Penalizaciones aplicadas sin considerar la dotación', area: 'Evaluación de desempeño', pr: 'Dignidad · Justicia (Clase 02) · art. 8 bis',
+      ev: `${unf.length} de ${CPENS.length} penalizaciones (${pc}%) se aplicaron en turnos con cobertura menor a 95%, por ${clp(sum(unf, p => p.amt))}.`,
+      rec: 'Suspender penalizaciones automáticas en turnos con cobertura < 95% y exigir revisión humana con justificación.', owner: 'Gerencia de Personas', due: '15-11-2026', status: 'Abierto'},
+    {id: 'H-02', sev: 'Alto', title: 'Sesgo sistemático de subestimación en aCuenta', area: 'Modelo de pronóstico', pr: 'Sesgos algorítmicos (Clase 04)',
+      ev: `Error medio ${pct(acB, 1)} en aCuenta vs ${pct(cmB, 1)} en Central Mayorista; subestimación en las ${CAMPS.length} campañas analizadas.`,
+      rec: 'Reentrenar con variables campaña × formato, documentar datos y modelo (datasheet / model card) y auditar después de cada campaña.', owner: 'Equipo de Datos', due: '30-11-2026', status: 'Abierto'},
+    {id: 'H-03', sev: 'Alto', title: 'Sin monitoreo de desviación ni umbral de alerta', area: 'Operación eCommerce', pr: 'Human-in-the-loop (Clase 04)',
+      ev: 'El sistema original no comparaba pronóstico vs demanda real ni bloqueaba reducciones ante desviaciones.',
+      rec: `Umbral definido con datos (P90 = ${fmt1(P90)}%), alerta automática y revisión de capacidad antes de reducir dotación.`, owner: 'Operaciones eCommerce', due: '20-11-2026', status: 'En remediación'},
+    {id: 'H-04', sev: 'Alto', title: 'Sin Evaluación de Impacto previa al despliegue', area: 'Protección de datos', pr: 'EIPD (Clase 10 · art. 15 ter)',
+      ev: 'La herramienta influye en evaluaciones y remuneraciones y no cuenta con una EIPD aprobada.', rec: 'Completar EIPD con mitigaciones y aprobación del Comité antes de la próxima campaña.', owner: 'Delegado de Protección de Datos', due: '25-11-2026', status: 'Abierto'},
+    {id: 'H-05', sev: 'Medio', title: 'Accesos a datos personales fuera de finalidad', area: 'Seguridad de la información', pr: 'Finalidad · Proporcionalidad (Clases 07–08)',
+      ev: `${ACCESS_LOG.filter(a => a.anom).length} accesos anómalos detectados: uso de asistencia para penalizar, intento de usar licencias médicas y acceso fuera de tienda.`,
+      rec: 'Control de acceso por rol, seudonimización, prohibición de datos sensibles en el modelo y revisión mensual de la bitácora.', owner: 'Seguridad de la Información', due: '30-11-2026', status: 'Abierto'},
+    {id: 'H-06', sev: 'Medio', title: 'Trabajadores sin canal para impugnar decisiones automatizadas', area: 'Personas', pr: 'Autonomía · ARCO+ · art. 8 bis (Clases 05 y 09)',
+      ev: 'No existe un mecanismo para pedir explicación ni revisión humana de una penalización.', rec: 'Portal del trabajador con explicación, solicitud de revisión y plazo de respuesta de 15 días hábiles.', owner: 'Gerencia de Personas', due: '01-12-2026', status: 'Abierto'},
+    {id: 'H-07', sev: 'Medio', title: 'Sobredotación y déficit simultáneos entre formatos', area: 'Planificación', pr: 'Sistema sociotécnico · 4P (Clase 03)',
+      ev: `aCuenta acumuló ${def} pickers-turno faltantes mientras Central Mayorista tuvo ${sur} sobrantes en la misma campaña.`,
+      rec: 'Regla de reasignación entre locales cercanos cuando una alerta detecta déficit y otra excedente.', owner: 'Operaciones eCommerce', due: '20-11-2026', status: 'Abierto'},
+    {id: 'H-08', sev: 'Alto', title: 'Accesos vigentes tras cambio de función y cuentas sin MFA', area: 'Seguridad de la información', pr: 'Seguridad física y lógica · IAM y mínimo privilegio',
+      ev: 'Una supervisora trasladada mantiene su cuenta activa 45 días después, otra ve la productividad de todas las tiendas y una cuenta del equipo de datos no usa segundo factor.',
+      rec: 'Revisión trimestral de accesos, revocación automática al cambiar de función y MFA obligatorio para datos confidenciales.', owner: 'Seguridad de la Información', due: '10-12-2026', status: 'Abierto'},
+    {id: 'H-09', sev: 'Alto', title: 'Respaldo nunca probado y pruebas con datos reales', area: 'Continuidad operacional', pr: 'Seguridad lógica · backups y separación de ambientes',
+      ev: 'El respaldo de Dotín está en el mismo servidor que producción y nunca se ha restaurado; el ambiente de pruebas usa la productividad real de los pickers.',
+      rec: 'Copias separadas e inmutables con prueba de restauración mensual y datos sintéticos en desarrollo y pruebas.', owner: 'Tecnología eCommerce', due: '15-12-2026', status: 'Abierto'},
+    {id: 'H-10', sev: 'Medio', title: 'La configuración por defecto no protege a los trabajadores', area: 'Privacidad', pr: 'Privacidad por diseño y por defecto · art. 8 bis',
+      ev: 'Por defecto las penalizaciones se aplican sin revisión humana, no hay borrado automático de la productividad individual y el trabajador no recibe aviso.',
+      rec: 'Revisión humana, retención de 12 meses y aviso al trabajador activados por defecto.', owner: 'Delegado de Protección de Datos', due: '10-12-2026', status: 'Abierto'},
+    {id: 'H-11', sev: 'Alto', title: 'Sin protocolo conjunto de incidentes de ciberseguridad y datos', area: 'Gestión de incidentes', pr: 'Ley 21.663 (ANCI · CSIRT) · Ley 21.719 (reporte de vulneraciones)',
+      ev: 'No hay roles ni plazos definidos para reportar un ataque al CSIRT Nacional (3 h) ni para avisar a la Agencia y a los trabajadores afectados.',
+      rec: 'Protocolo único con delegado de ciberseguridad y responsable de datos, línea de tiempo común y simulacro semestral.', owner: 'Seguridad de la Información', due: '15-12-2026', status: 'Abierto'},
+    {id: 'H-12', sev: 'Alto', title: 'Base “anónima” de productividad es reidentificable', area: 'Tratamiento masivo', pr: 'Ley 21.719 arts. 2 k y 2 l · EIPD art. 15 ter',
+      ev: 'Se propuso entregar a una universidad la base con el RUT en hash sin clave, edad, comuna, contrato y licencias médicas: la mayoría de los pickers queda única en su grupo.',
+      rec: 'Entregar solo agregados sin grupos pequeños o abrir un entorno controlado; microdatos solo seudonimizados con clave separada, contrato y EIPD.', owner: 'Equipo de Datos', due: '10-12-2026', status: 'Abierto'},
+  ];
+}
+if (!CS.findings) { CS.findings = seedFindings(); csave(); }
+else { const have = new Set(CS.findings.map(f => f.id)), add = seedFindings().filter(f => !have.has(f.id)); if (add.length) { CS.findings.push(...add); csave(); } }
+const SEV_ORDER = {'Crítico': 0, 'Alto': 1, 'Medio': 2, 'Bajo': 3};
+const sevTag = s => `<span class="sev sev-${s}">${s}</span>`;
+const stTag = s => `<span class="chip st-${s.split(' ')[0]}">${s}</span>`;
+
+/* ---------- índice de gobernanza */
+function eipdResidual() {
+  return CRISKS.map((r, k) => { const e = CS.eipd[k] || {p: r.p, i: r.i, m: false}; const p = e.m ? Math.max(1, e.p - 2) : e.p, i = e.m ? Math.max(1, e.i - 1) : e.i; return {p, i, s: p * i, e}; });
+}
+const CRISKS = [
+  {n: 'Penalizar a trabajadores por errores de pronóstico', p: 4, i: 4, m: 'Revisión humana obligatoria si cobertura < 95%'},
+  {n: 'Sesgo sistemático contra un formato (aCuenta)', p: 4, i: 3, m: 'Auditoría de error por formato tras cada campaña'},
+  {n: 'Uso de datos de salud o asistencia para evaluar', p: 2, i: 5, m: 'Separación de datos y prohibición en el modelo'},
+  {n: 'Decisión automatizada sin explicación (art. 8 bis)', p: 3, i: 4, m: 'Portal del trabajador con explicación y apelación'},
+  {n: 'Accesos excesivos a datos individuales', p: 3, i: 3, m: 'Control por rol, seudonimización y bitácora'},
+  {n: 'Confianza ciega del supervisor en la IA', p: 3, i: 3, m: 'Alertas de umbral y registro de ajustes humanos'},
+];
+function govItems() {
+  const al = alertsC(), inSla = al.length ? al.filter(a => a.sla !== 'breach' || a.esc).length / al.length : 1;
+  const hi = CS.findings.filter(f => SEV_ORDER[f.sev] <= 1), hiOk = hi.length ? hi.filter(f => f.status !== 'Abierto').length / hi.length : 1;
+  const an = ACCESS_LOG.filter(a => a.anom), anOk = an.filter(a => CS.access[a.id]).length / an.length;
+  const res = eipdResidual(), eipdOk = res.filter(x => x.s < 10).length / res.length;
+  const inc = incOnTime();
+  return [
+    {n: 'Umbral de alerta definido con datos', w: 10, v: CS.thrMode === 'man' ? 0 : 1, go: 'alertas'},
+    {n: 'Alertas revisadas en SLA (24 h) o escaladas', w: 10, v: inSla, go: 'alertas'},
+    {n: 'Revisión humana de penalizaciones', w: 10, v: CS.pensRec ? 1 : 0, go: 'penalizaciones'},
+    {n: 'Accesos anómalos investigados', w: 10, v: anOk, go: 'privacidad'},
+    {n: 'EIPD con riesgo residual aceptable', w: 10, v: eipdOk, go: 'eipd'},
+    {n: 'Controles de seguridad corregidos', w: 10, v: secDone() / SEC_CONTROLS.length, go: 'seguridad'},
+    {n: 'Privacidad por defecto y decisiones impugnables', w: 10, v: (DEFAULTS.filter(d => dflt(d.id)).length / DEFAULTS.length + (CS.adm.pub ? 1 : 0) + appealsDone() / APPEALS.length) / 3, go: 'pbd'},
+    {n: 'Simulacro de incidente reportado en plazo', w: 10, v: inc.n ? inc.ok / inc.n : 1, go: 'incidentes'},
+    {n: 'Datos compartidos sin riesgo de reidentificación', w: 10, v: CS.anonDec ? 1 : 0, go: 'anonimizacion'},
+    {n: 'Hallazgos críticos y altos en remediación', w: 10, v: hiOk, go: 'hallazgos'},
+  ];
+}
+const govScore = () => Math.round(sum(govItems(), x => x.w * x.v));
+
+/* ---------- modal de hallazgo */
+function findingModal(pre = {}) {
+  const f = Object.assign({sev: 'Medio', title: '', area: '', pr: '', ev: '', rec: '', owner: '', due: ''}, pre);
+  const body = modal(`<h3>${pre.id ? 'Hallazgo ' + pre.id : 'Registrar hallazgo de auditoría'}</h3>
+    <div class="grid c2" style="margin:8px 0">
+      <label class="filters"><span class="lbl" style="margin:0">Severidad</span><select id="fSev">${['Crítico', 'Alto', 'Medio', 'Bajo'].map(s => `<option ${s === f.sev ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      <label class="filters"><span class="lbl" style="margin:0">Área / proceso</span><input type="text" id="fArea" value="${esc(f.area)}"></label></div>
+    <div class="lbl">Título</div><input type="text" id="fTitle" style="width:100%" value="${esc(f.title)}">
+    <div class="lbl">Principio o norma afectada</div><input type="text" id="fPr" style="width:100%" value="${esc(f.pr)}">
+    <div class="lbl">Evidencia</div><textarea id="fEv">${esc(f.ev)}</textarea>
+    <div class="lbl">Recomendación</div><textarea id="fRec">${esc(f.rec)}</textarea>
+    <div class="grid c2" style="margin:8px 0 0"><label class="filters"><span class="lbl" style="margin:0">Responsable</span><input type="text" id="fOwner" value="${esc(f.owner)}"></label>
+      <label class="filters"><span class="lbl" style="margin:0">Plazo</span><input type="text" id="fDue" placeholder="dd-mm-aaaa" value="${esc(f.due)}"></label></div>
+    <div style="text-align:right;margin-top:12px"><button class="btn blue" id="fSave">Guardar hallazgo</button></div>`, {wide: true});
+  $('#fSave', body).onclick = () => {
+    const v = id => $(id, body).value.trim();
+    if (v('#fTitle').length < 5 || v('#fEv').length < 10) { toast('Completa título y evidencia', 'var(--orange)'); return; }
+    const data = {sev: v('#fSev'), area: v('#fArea'), title: v('#fTitle'), pr: v('#fPr'), ev: v('#fEv'), rec: v('#fRec'), owner: v('#fOwner'), due: v('#fDue')};
+    if (pre.id) { Object.assign(CS.findings.find(x => x.id === pre.id), data); audit('Hallazgo editado', pre.id, data.title); }
+    else { const id = 'H-' + String(CS.findings.length + 1).padStart(2, '0'); CS.findings.push(Object.assign({id, status: 'Abierto'}, data)); audit('Hallazgo registrado', id, `${data.sev} · ${data.title}`); }
+    csave(); closeModal(); toast('🗂️ Hallazgo guardado'); renderConsole();
+  };
+}
+
+/* ---------- navegación */
+const NAV = [
+  ['g', 'Visión general'], ['resumen', '📊', 'Resumen ejecutivo'],
+  ['g', 'Auditoría del modelo'], ['pronostico', '📈', 'Precisión del pronóstico'], ['sesgos', '🔍', 'Sesgos por formato'], ['alertas', '🚨', 'Alertas y umbral'], ['dotacion', '🔄', 'Dotación y redistribución'],
+  ['g', 'Personas y datos'], ['penalizaciones', '🧾', 'Penalizaciones'], ['privacidad', '🔒', 'Privacidad y accesos'], ['eipd', '📋', 'EIPD'],
+  ['g', 'Seguridad y cumplimiento'], ['seguridad', '🛡️', 'Seguridad física y lógica'], ['pbd', '🧩', 'Privacidad por diseño'], ['incidentes', '🧯', 'Incidentes y ciberseguridad'], ['anonimizacion', '🧮', 'Datos masivos'],
+  ['g', 'Gobernanza'], ['hallazgos', '🗂️', 'Hallazgos'], ['informe', '📄', 'Informe al Comité'], ['bitacora', '📜', 'Bitácora'],
+];
+const VIEW_SUB = {resumen: 'Estado de la Dotación Inteligente en la campaña', pronostico: 'Pronóstico vs demanda real', sesgos: '¿Error aislado o patrón?', alertas: 'Regla de desviación, SLA y sensibilidad',
+  dotacion: 'Déficit y excedente de pickers', penalizaciones: 'Impacto en trabajadores', privacidad: 'Inventario, finalidad y accesos', eipd: 'Evaluación de Impacto en Protección de Datos',
+  seguridad: 'IAM, cifrado, logging, backups y ambientes', pbd: 'Por diseño, por defecto · perfilar, decidir, explicar, impugnar', incidentes: 'Ley 21.663 · ANCI · CSIRT · Ley 21.719',
+  anonimizacion: 'Anonimización, seudonimización y reidentificación', hallazgos: 'Registro y seguimiento', informe: 'Plan de gobernanza, privacidad y seguridad', bitacora: 'Trazabilidad de acciones'};
+function goView(v, extra) { const same = CS.view === v; CS.view = v; if (extra) Object.assign(CS, extra); csave(); renderConsole(); if (!same) $('#view').scrollTop = 0; }
+function notifications() {
+  const out = [];
+  alertsC().filter(a => a.sla === 'breach').forEach(a => out.push(['🚨', `<b>${a.st.name}</b>: alerta sin revisión hace ${a.h} h (SLA 24 h)`, 'alertas']));
+  anomPending().forEach(a => out.push(['🔒', `Acceso anómalo: <b>${a.user}</b> → ${a.ds}`, 'privacidad']));
+  if (!CS.sec.iam2) out.push(['🛡️', 'La cuenta <b>ex.sup.AC-03</b> sigue activa 45 días después del traslado', 'seguridad']);
+  incOnTime().late.filter(x => CS.inc.sent[x.k] == null).forEach(x => out.push(['🧯', `Simulacro: <b>${x.n}</b> fuera de plazo`, 'incidentes']));
+  CS.findings.filter(f => f.sev === 'Crítico' && f.status === 'Abierto').forEach(f => out.push(['🗂️', `Hallazgo crítico abierto: <b>${esc(f.title)}</b>`, 'hallazgos']));
+  const days = Math.ceil((new Date(2026, 11, 1) - new Date()) / 864e5);
+  if (days > 0) out.push(['⚖️', `Faltan <b>${days} días</b> para la vigencia de la Ley 21.719`, 'informe']);
+  return out;
+}
+function renderShell() {
+  const badge = {alertas: alertsC().filter(a => a.sla === 'breach').length, privacidad: anomPending().length, hallazgos: CS.findings.filter(f => f.status === 'Abierto').length};
+  $('#side').innerHTML = `<div class="brand">⚖️ Fair<span>Shift</span></div><div class="env">Consola de auditoría · Walmart Chile eCommerce<br>Ambiente: <b style="color:#ffc220">piloto (datos simulados)</b></div>` +
+    NAV.map(n => n[0] === 'g' ? `<div class="grp">${n[1]}</div>` : `<button class="nav-i ${CS.view === n[0] ? 'on' : ''}" data-v="${n[0]}"><span>${n[1]}</span>${n[2]}${badge[n[0]] ? `<span class="b">${badge[n[0]]}</span>` : ''}</button>`).join('') +
+    `<div class="foot">Fuente: IA “Dotación Inteligente” (Dotín)<br>Campaña: ${CAMPS[CUR]} · 7 tiendas · 10 días<br><a href="#" id="resetDemo" style="color:#8ea2c4">Reiniciar demo</a></div>`;
+  $$('#side .nav-i').forEach(b => b.onclick = () => goView(b.dataset.v));
+  $('#resetDemo').onclick = e => { e.preventDefault(); if (confirm('¿Reiniciar hallazgos, revisiones y bitácora de la consola?')) { CS = CDEF(); CS.findings = seedFindings(); csave(); renderConsole(); toast('Demo reiniciada', 'var(--blue)'); } };
+  const cur = NAV.find(n => n[0] === CS.view), nt = notifications();
+  $('#top').innerHTML = `<div class="crumb">${cur[1]} ${cur[2]}<small>${VIEW_SUB[CS.view]}</small></div><div class="sp"></div>
+    <input class="search" id="q" placeholder="🔎 Buscar tienda o módulo y presiona Enter">
+    <div class="live"><i></i>Sincronizado con Dotín</div>
+    <button class="bell" id="bell">🔔${nt.length ? `<span class="dot">${nt.length}</span>` : ''}</button>
+    <div class="avatar"><div class="av">${ME.ini}</div><div><b>${ME.name}</b><small>Analistas · auditoría de IA</small></div></div>`;
+  $('#notif').innerHTML = `<div class="hd">Notificaciones (${nt.length})</div>` + (nt.length ? nt.map((n, i) => `<div class="it" data-i="${i}"><span>${n[0]}</span><span>${n[1]}</span></div>`).join('') : '<div class="it">Sin pendientes 🎉</div>');
+  $('#bell').onclick = e => { e.stopPropagation(); $('#notif').classList.toggle('open'); };
+  $$('#notif .it[data-i]').forEach(it => it.onclick = () => { $('#notif').classList.remove('open'); goView(nt[+it.dataset.i][2]); });
+  $('#q').onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    const q = e.target.value.trim().toLowerCase(); if (!q) return;
+    const st = STORES.find(s => s.name.toLowerCase().includes(q) || s.id.toLowerCase() === q);
+    if (st) { goView('pronostico', {store: st.id}); return; }
+    const v = NAV.find(n => n[0] !== 'g' && n[2].toLowerCase().includes(q));
+    if (v) goView(v[0]); else toast('Sin resultados para “' + esc(q) + '”', 'var(--orange)');
+  };
+}
+document.addEventListener('click', e => { if (!e.target.closest('#notif') && !e.target.closest('#bell')) $('#notif').classList.remove('open'); });
+
+/* ============================================================ vistas · modelo */
+function gaugeSVG(v) {
+  const a = Math.PI * (1 - v / 100), r = 80, cx = 100, cy = 95;
+  const col = v >= 75 ? '#1fa463' : v >= 50 ? '#ffb000' : '#e5384a';
+  const x = cx + r * Math.cos(a), y = cy - r * Math.sin(a);
+  return `<svg viewBox="0 0 200 115" width="100%" style="max-width:260px;display:block;margin:0 auto">
+    <path d="M20 95 A80 80 0 0 1 180 95" fill="none" stroke="#eef2f8" stroke-width="18" stroke-linecap="round"/>
+    <path d="M20 95 A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="18" stroke-linecap="round"/>
+    <text x="100" y="86" text-anchor="middle" font-size="34" font-weight="900" fill="#18202f">${v}</text>
+    <text x="100" y="106" text-anchor="middle" font-size="11" fill="#5d6779">de 100</text></svg>`;
+}
+const semColor = (m, late) => late > 150 || m > 20 ? 'var(--red)' : late > 0 || m > 12 ? 'var(--yel)' : 'var(--green)';
+
+function vResumen(el) {
+  const al = alertsC(), unf = CPENS.filter(p => p.unfair), late = sum(CBASE, b => b.late), real = sum(CBASE, b => sum(b.days, d => d.real));
+  const g = govScore(), items = govItems();
+  const fsel = CS.totFmt || 'aCuenta', idx = STORES.map((s, i) => i).filter(i => fsel === 'Total' || STORES[i].fmt === fsel), sel = idx.map(i => CBASE[i]);
+  const tot = {real: [], fc: [], cap: []};
+  for (let i = 0; i < DAYS; i++) { tot.real.push(sum(sel, b => b.days[i].real)); tot.fc.push(sum(sel, b => b.days[i].fc)); tot.cap.push(sum(sel, b => b.days[i].cap)); }
+  const top = CS.findings.filter(f => f.status !== 'Cerrado').sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev]).slice(0, 5);
+  el.innerHTML = `<div class="vh"><div><h1>Resumen ejecutivo</h1><p>Auditoría de la IA de Dotación Inteligente en <b>${CAMPS[CUR]}</b>. El problema no es solo que la IA se equivoque, sino quién paga el error.</p></div>
+    <div class="acts"><button class="btn light" onclick="goView('hallazgos')">🗂️ Hallazgos</button><button class="btn blue" onclick="goView('informe')">📄 Generar informe al Comité</button></div></div>
+    <div class="kpis">
+      <div class="kpi" style="--c:var(--blue)"><div class="v">${fmt1(globalMape())}<small>%</small></div><div class="l">Error medio absoluto del pronóstico</div><div class="d mut">P90 en días normales: ${fmt1(P90)}%</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${pct(fmtBias('aCuenta'), 1)}</div><div class="l">Sesgo del pronóstico en aCuenta</div><div class="d" style="color:var(--blue)">Central Mayorista: ${pct(fmtBias('Central Mayorista'), 1)}</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${fmt(late)}</div><div class="l">Pedidos atrasados por falta de dotación</div><div class="d" style="color:var(--red)">${(late / real * 100).toFixed(1)}% de ${fmt(real)} pedidos</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="v">${unf.length}<small> / ${CPENS.length}</small></div><div class="l">Penalizaciones en turnos sin dotación suficiente</div><div class="d" style="color:var(--purple)">${clp(sum(unf, p => p.amt))}</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${al.filter(a => a.sla === 'breach').length}<small> / ${al.length}</small></div><div class="l">Alertas fuera de SLA (24 h)</div></div>
+      <div class="kpi" style="--c:${g >= 75 ? 'var(--green)' : g >= 50 ? 'var(--yel)' : 'var(--red)'}"><div class="v">${g}<small>/100</small></div><div class="l">Índice de gobernanza</div></div></div>
+    <div class="grid c21"><div class="panel"><div class="ph"><div><h3>Demanda real vs pronóstico vs capacidad</h3><div class="sub">${fsel === 'Total'
+      ? '⚠ En el total de 7 tiendas el error <b>se compensa</b> (sobra en Central, falta en aCuenta) y el problema no se ve. Hay que auditar por formato.'
+      : fsel === 'aCuenta' ? 'La capacidad sigue al pronóstico, no a la demanda: la brecha entre la línea roja y las barras es trabajo que nadie podía hacer.' : 'Comparación por formato.'}</div></div>
+      <div class="seg" id="tf">${['aCuenta', 'Central Mayorista', 'Líder', 'Total'].map(f => `<button data-v="${f}" class="${f === fsel ? 'on' : ''}">${f}</button>`).join('')}</div></div>
+      <div class="legend"><span><i class="dash" style="border-color:#0071ce"></i>Pronóstico IA</span><span><i style="background:#e5384a"></i>Pedidos reales</span><span><i style="background:#c3cad8"></i>Capacidad asignada</span></div><div id="cTot"></div></div>
+      <div class="panel"><h3>Índice de gobernanza</h3><div class="sub">Qué tan controlada está la IA. Sube a medida que el equipo cierra brechas.</div>${gaugeSVG(g)}
+      ${items.map(x => `<div class="checkrow"><span>${x.v >= 1 ? '✅' : x.v > 0 ? '🟡' : '⭕'} ${x.n}</span><a href="#" data-go="${x.go}" style="font-size:12px;white-space:nowrap">${Math.round(x.w * x.v)}/${x.w} →</a></div>`).join('')}</div></div>
+    <div class="grid c21"><div class="panel"><h3>Semáforo por tienda</h3><div class="sub">Clic en una tienda para auditar su pronóstico.</div><div class="tblwrap" style="max-height:none"><table class="tb">
+      <tr><th></th><th>Tienda</th><th>Formato</th><th class="num">Error abs.</th><th class="num">Sesgo</th><th class="num">Atrasos</th><th class="num">Cobertura media</th><th>Alerta</th></tr>
+      ${STORES.map((s, si) => { const m = metrics(si), a = al.find(x => x.st.id === s.id);
+        return `<tr style="cursor:pointer" data-s="${s.id}"><td><span class="sem" style="background:${semColor(m.mape, m.late)}"></span></td><td><b>${s.name}</b></td><td><span class="chip" style="background:${FMT_COLOR[s.fmt]}22;color:${FMT_COLOR[s.fmt]}">${s.fmt}</span></td>
+        <td class="num">${fmt1(m.mape)}%</td><td class="num" style="font-weight:800;color:${m.bias < 0 ? 'var(--red)' : 'var(--blue)'}">${pct(m.bias, 1)}</td><td class="num">${fmt(m.late)}</td><td class="num">${pctc(m.cov)}</td>
+        <td>${!a ? '<span class="chip green">Sin alerta</span>' : a.rev ? '<span class="chip blue">Revisada</span>' : a.sla === 'breach' ? `<span class="chip red">Fuera de SLA · ${a.h} h</span>` : `<span class="chip yel">Abierta · ${a.h} h</span>`}</td></tr>`; }).join('')}</table></div></div>
+      <div class="panel"><h3>Hallazgos prioritarios</h3><div class="sub">${CS.findings.filter(f => f.status !== 'Cerrado').length} abiertos o en remediación</div>
+      ${top.map(f => `<div class="checkrow" style="cursor:pointer" data-f="${f.id}"><span>${sevTag(f.sev)} <b>${f.id}</b> ${esc(f.title)}</span>${stTag(f.status)}</div>`).join('')}</div></div>`;
+  chart($('#cTot'), {labels: tot.real.map((_, i) => 'Día ' + (i + 1)), bars: [{name: 'Capacidad asignada', data: tot.cap, color: '#c3cad8'}],
+    lines: [{name: 'Pronóstico IA', data: tot.fc, color: '#0071ce', dash: true}, {name: 'Pedidos reales', data: tot.real, color: '#e5384a', w: 4}], h: 290});
+  $$('#tf button', el).forEach(b => b.onclick = () => goView('resumen', {totFmt: b.dataset.v}));
+  $$('[data-go]', el).forEach(a => a.onclick = e => { e.preventDefault(); goView(a.dataset.go); });
+  $$('tr[data-s]', el).forEach(t => t.onclick = () => goView('pronostico', {store: t.dataset.s}));
+  $$('[data-f]', el).forEach(t => t.onclick = () => findingModal(CS.findings.find(f => f.id === t.dataset.f)));
+}
+
+function vPronostico(el) {
+  const si = STORES.findIndex(s => s.id === CS.store), ci = CS.camp, m = metrics(si, ci), st = STORES[si];
+  const days = m.s.real.map((r, i) => { const ia = Math.max(2, Math.ceil(m.s.fc[i] / PROD)); return {d: i + 1, real: r, fc: m.s.fc[i], ia, cap: ia * PROD, need: Math.ceil(r / PROD), err: m.errs[i]}; });
+  const over = days.filter(d => Math.abs(d.err) > thrC()).length;
+  el.innerHTML = `<div class="vh"><div><h1>Precisión del pronóstico</h1><p>Comparación sistemática de lo que pronosticó la IA contra lo que realmente pasó: la etapa de <b>monitoreo</b> del ciclo de vida del dato que faltaba.</p></div>
+    <div class="filters"><label>Tienda<select id="fSt">${STORES.map(s => `<option value="${s.id}" ${s.id === CS.store ? 'selected' : ''}>${s.name}</option>`).join('')}</select></label>
+    <label>Campaña<select id="fCa">${CAMPS.map((c, i) => `<option value="${i}" ${i === ci ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+    <button class="btn light" id="addF" style="align-self:flex-end">＋ Registrar hallazgo</button></div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${fmt1(m.mape)}<small>%</small></div><div class="l">Error medio absoluto</div></div>
+      <div class="kpi" style="--c:${m.bias < 0 ? 'var(--red)' : 'var(--blue)'}"><div class="v">${pct(m.bias, 1)}</div><div class="l">Sesgo (${m.bias < 0 ? 'subestima' : 'sobreestima'})</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${over}<small> / ${DAYS}</small></div><div class="l">Días sobre el umbral (${fmt1(thrC())}%)</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="v">${fmt(sum(days, d => Math.max(0, d.real - d.cap)))}</div><div class="l">Pedidos sin capacidad</div></div></div>
+    <div class="grid c21"><div class="panel"><h3>${st.name} · ${CAMPS[ci]}</h3><div class="sub">Días marcados: la desviación supera el umbral y debió generar una alerta.</div>
+      <div class="legend"><span><i class="dash" style="border-color:#0071ce"></i>Pronóstico IA</span><span><i style="background:#e5384a"></i>Pedidos reales</span><span><i style="background:#c3cad8"></i>Capacidad asignada</span></div><div id="cP"></div></div>
+      <div class="panel"><h3>Error absoluto por tienda</h3><div class="sub">${CAMPS[ci]}</div>${STORES.map((s, k) => { const mm = metrics(k, ci); return `<div class="hbar"><span>${s.name}</span><div class="tr"><div class="fl" style="width:${clamp(mm.mape / 40) * 100}%;background:${FMT_COLOR[s.fmt]}"></div></div><b>${fmt1(mm.mape)}%</b></div>`; }).join('')}
+      <div class="mut" style="font-size:12px;margin-top:8px">Línea de referencia: en días normales el error es menor a ${fmt1(P90)}% el 90% de las veces.</div></div></div>
+    <div class="panel"><h3>Detalle diario</h3><div class="tblwrap" style="margin-top:8px"><table class="tb"><tr><th>Día</th><th class="num">Pronóstico</th><th class="num">Real</th><th class="num">Error</th><th class="num">Pickers IA</th><th class="num">Necesarios</th><th class="num">Brecha</th><th>Evaluación</th></tr>
+    ${days.map(d => `<tr><td>Día ${d.d}</td><td class="num">${d.fc}</td><td class="num">${d.real}</td><td class="num" style="font-weight:800;color:${Math.abs(d.err) > thrC() ? 'var(--orange)' : 'inherit'}">${pct(d.err)}</td><td class="num">${d.ia}</td><td class="num">${d.need}</td>
+      <td class="num" style="color:${d.need > d.ia ? 'var(--red)' : d.ia > d.need ? 'var(--blue)' : 'inherit'};font-weight:700">${d.ia - d.need > 0 ? '+' : ''}${d.ia - d.need}</td>
+      <td>${Math.abs(d.err) > thrC() ? '<span class="chip orange">Debió alertar</span>' : '<span class="chip green">Dentro de rango</span>'}</td></tr>`).join('')}</table></div></div>`;
+  chart($('#cP'), {labels: days.map(d => 'D' + d.d), bars: [{name: 'Capacidad asignada', data: days.map(d => d.cap), color: '#c3cad8'}],
+    lines: [{name: 'Pronóstico IA', data: days.map(d => d.fc), color: '#0071ce', dash: true}, {name: 'Pedidos reales', data: days.map(d => d.real), color: '#e5384a', w: 4}],
+    marks: days.map((d, i) => Math.abs(d.err) > thrC() ? {i, color: '#ff8a1f'} : null).filter(Boolean), h: 300});
+  $('#fSt').onchange = e => goView('pronostico', {store: e.target.value});
+  $('#fCa').onchange = e => goView('pronostico', {camp: +e.target.value});
+  $('#addF').onclick = () => findingModal({sev: Math.abs(m.bias) > 15 ? 'Alto' : 'Medio', area: 'Modelo de pronóstico', pr: 'Sesgos algorítmicos (Clase 04)',
+    title: `Desviación del pronóstico en ${st.name}`, ev: `${CAMPS[ci]}: error medio absoluto ${fmt1(m.mape)}%, sesgo ${pct(m.bias, 1)}, ${over} días sobre el umbral de ${fmt1(thrC())}%.`,
+    rec: 'Revisar variables de campaña del modelo para este formato y monitorear después de cada campaña.', owner: 'Equipo de Datos'});
+}
+
+function binomTail(k, n) { let p = 0; for (let j = k; j <= n; j++) { let c = 1; for (let t = 0; t < j; t++) c = c * (n - t) / (t + 1); p += c * 0.5 ** n; } return p; }
+function vSesgos(el) {
+  const rows = CS.heat === 'formato'
+    ? FORMATS.map(f => ({n: f, c: FMT_COLOR[f], v: CAMPS.map((c, ci) => fmtBias(f, ci))}))
+    : STORES.map((s, si) => ({n: s.name, c: FMT_COLOR[s.fmt], v: CAMPS.map((c, ci) => metrics(si, ci).bias)}));
+  const diag = FORMATS.map(f => { const v = CAMPS.map((c, ci) => fmtBias(f, ci)); const neg = v.filter(x => x < -10).length, pos = v.filter(x => x > 10).length, k = Math.max(neg, pos);
+    return {f, neg, pos, p: binomTail(Math.max(v.filter(x => x < 0).length, v.filter(x => x > 0).length), CAMPS.length), dir: v.filter(x => x < 0).length >= v.filter(x => x > 0).length ? 'sub' : 'sobre', k}; });
+  el.innerHTML = `<div class="vh"><div><h1>Sesgos por formato</h1><p><b>Un error aislado no demuestra un sesgo.</b> Buscamos un patrón: ¿el error va siempre en la misma dirección, en el mismo formato, campaña tras campaña?</p></div>
+    <div class="acts"><div class="seg" id="hm"><button data-v="formato" class="${CS.heat === 'formato' ? 'on' : ''}">Por formato</button><button data-v="tienda" class="${CS.heat === 'tienda' ? 'on' : ''}">Por tienda</button></div><button class="btn light" id="addF">＋ Registrar hallazgo</button></div></div>
+    <div class="grid c21"><div class="panel"><h3>Sesgo medio del pronóstico por campaña</h3><div class="sub">Rojo: la IA subestima (faltan pickers). Azul: sobreestima (sobran). *Campaña actual.</div>
+      <table class="heat"><tr><th></th>${CAMPS.map(c => `<th>${c.replace(' (actual)', '*')}</th>`).join('')}</tr>
+      ${rows.map(r => `<tr><td class="rh"><span class="sem" style="background:${r.c}"></span> ${r.n}</td>${r.v.map(v => `<td class="c" style="background:${divColor(v, 25)}">${pct(v)}</td>`).join('')}</tr>`).join('')}</table></div>
+      <div class="panel"><h3>Diagnóstico estadístico</h3><div class="sub">Prueba de signos: probabilidad de ver un error tan consistente si fuera azar.</div>
+      ${diag.map(d => `<div class="checkrow"><span><span class="sem" style="background:${FMT_COLOR[d.f]}"></span> <b>${d.f}</b><br><span class="mut" style="font-size:12px">${d.dir === 'sub' ? 'Subestima' : 'Sobreestima'} en ${d.dir === 'sub' ? d.neg : d.pos} de ${CAMPS.length} campañas (>10%) · p ≈ ${(d.p * 100).toFixed(1)}%</span></span>
+        ${d.k >= 4 && d.p < 0.1 ? `<span class="chip red">Patrón sistemático</span>` : d.k >= 1 ? '<span class="chip yel">Error aislado</span>' : '<span class="chip green">Sin patrón</span>'}</div>`).join('')}
+      <div class="mut" style="font-size:12px;margin-top:8px">Con 5 campañas la evidencia es indicativa: se recomienda mantener la auditoría después de cada campaña.</div></div></div>
+    <div class="grid c2"><div class="panel"><h3>¿Dónde entra el sesgo? · ciclo de vida del dato</h3><div class="lifecycle"><span class="lc hot">1. Recolección: dotaciones históricas desiguales</span><span class="lc">2. Etiquetado</span><span class="lc hot">3. Modelamiento: sin variable campaña × formato</span><span class="lc">4. Despliegue</span><span class="lc hot">5. Monitoreo: inexistente</span></div>
+      <div class="mut" style="font-size:13.5px">Si el modelo aprende de una historia en que aCuenta siempre tuvo menos pickers, “aprende” que aCuenta necesita menos, y lo repite justo cuando la demanda sube.</div></div>
+      <div class="panel"><h3>Recomendaciones</h3><div class="checks" style="font-size:14px"><div>1. Reentrenar con variables de campaña por formato y demanda real, no con dotación histórica.</div><div>2. Documentar datos y modelo: datasheet (Gebru et al., 2018) y model card (Mitchell et al., 2019).</div><div>3. Auditar el sesgo por formato después de cada campaña y reportarlo al Comité.</div></div></div></div>`;
+  $$('#hm button').forEach(b => b.onclick = () => goView('sesgos', {heat: b.dataset.v}));
+  const d0 = diag[0];
+  $('#addF').onclick = () => findingModal({sev: 'Alto', area: 'Modelo de pronóstico', pr: 'Sesgos algorítmicos (Clase 04)', title: 'Patrón de subestimación en formato aCuenta',
+    ev: `aCuenta subestimada en ${d0.neg} de ${CAMPS.length} campañas; prueba de signos p ≈ ${(d0.p * 100).toFixed(1)}%.`, rec: 'Reentrenar con variables campaña × formato y auditar tras cada campaña.', owner: 'Equipo de Datos'});
+}
+
+function vAlertas(el) {
+  const al = alertsC(), ths = [5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, 35, 40];
+  const lateBy = ths.map(t => aggregate({fs: true, thr: t}).late), fpr = ths.map(t => NORMAL_ERR.filter(v => v > t).length / NORMAL_ERR.length * 100);
+  const cur = thrC(), ci = ths.reduce((b, t, i) => Math.abs(t - cur) < Math.abs(ths[b] - cur) ? i : b, 0);
+  el.innerHTML = `<div class="vh"><div><h1>Alertas y umbral</h1><p>Regla de gestión: si la desviación entre pronóstico y demanda real supera el umbral, se genera una alerta y se <b>bloquean reducciones</b> hasta que una persona revise la capacidad. El umbral se define <b>con datos</b>.</p></div>
+    <div class="filters"><div class="seg" id="thr"><button data-v="p90" class="${CS.thrMode === 'p90' ? 'on' : ''}">P90 · ${fmt1(P90)}%</button><button data-v="p95" class="${CS.thrMode === 'p95' ? 'on' : ''}">P95 · ${fmt1(P95)}%</button><button data-v="man" class="${CS.thrMode === 'man' ? 'on' : ''}">Manual</button></div>
+    ${CS.thrMode === 'man' ? `<input type="range" id="thrM" min="5" max="40" value="${CS.thrManual}"><b>${CS.thrManual}%</b>` : ''}</div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${fmt1(cur)}<small>%</small></div><div class="l">Umbral activo ${CS.thrMode === 'man' ? '(manual: requiere aprobación del Comité)' : '(definido con datos)'}</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${al.length}</div><div class="l">Alertas en la campaña</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${al.filter(a => a.sla === 'breach').length}</div><div class="l">Fuera de SLA (más de 24 h)</div></div>
+      <div class="kpi" style="--c:var(--green)"><div class="v">${al.filter(a => a.rev).length}</div><div class="l">Revisadas por supervisora</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="v">${fmt1(fpr[ci])}<small>%</small></div><div class="l">Falsas alarmas esperadas en días normales</div></div></div>
+    <div class="grid c2"><div class="panel"><h3>Sensibilidad: atrasos con FairShift según umbral</h3><div class="sub">Umbral más bajo = se detecta antes y hay menos atrasos.</div><div id="cS1"></div></div>
+      <div class="panel"><h3>Sensibilidad: falsas alarmas en días normales</h3><div class="sub">Umbral más bajo = más alertas innecesarias para las supervisoras.</div><div id="cS2"></div></div></div>
+    <div class="panel"><h3>Alertas de la campaña</h3><div class="sub">SLA de revisión: ${SLA_H} horas. Como auditores no decidimos la dotación: escalamos y registramos hallazgos.</div>
+    ${al.length ? `<div class="tblwrap"><table class="tb"><tr><th>Tienda</th><th>Detección</th><th class="num">Desviación</th><th class="num">Reducciones bloqueadas</th><th>Antigüedad</th><th>Estado</th><th></th></tr>
+    ${al.map(a => `<tr><td><b>${a.st.name}</b><div class="mut" style="font-size:12px">${a.err < 0 ? 'Subdotación' : 'Sobredotación'}</div></td><td>Día ${a.day}</td><td class="num" style="font-weight:800;color:${a.err < 0 ? 'var(--red)' : 'var(--blue)'}">${pct(a.err)}</td><td class="num">${a.red}</td>
+      <td>${a.h} h ${a.sla === 'breach' ? '<span class="chip red">SLA vencido</span>' : ''}</td>
+      <td>${a.rev ? `<span class="chip blue">✓ ${esc(a.rev)}</span><div class="mut" style="font-size:12px">${a.by}</div>` : a.esc ? '<span class="chip purple">Escalada a gerencia</span>' : '<span class="chip yel">Pendiente de supervisora</span>'}</td>
+      <td style="white-space:nowrap">${!a.rev && !a.esc ? `<button class="btn light sm" data-e="${a.st.id}">Escalar</button>` : ''}</td></tr>`).join('')}</table></div>` : '<div class="empty">Sin alertas con este umbral.</div>'}</div>`;
+  const labs = ths.map(t => fmt1(t) + '%'), mk = [{i: ci, color: '#ff8a1f', label: 'actual'}];
+  chart($('#cS1'), {labels: labs, lines: [{name: 'Pedidos atrasados', data: lateBy, color: '#e5384a', w: 3}], marks: mk, h: 220});
+  chart($('#cS2'), {labels: labs, lines: [{name: '% días normales con alerta', data: fpr, color: '#7a4bd1', w: 3}], marks: mk, h: 220, yfmt: v => fmt1(v) + '%'});
+  $$('#thr button').forEach(b => b.onclick = () => { CS.thrMode = b.dataset.v; audit('Umbral evaluado', 'regla de alertas', b.textContent); goView('alertas'); });
+  if ($('#thrM')) $('#thrM').onchange = e => { CS.thrManual = +e.target.value; audit('Umbral evaluado', 'regla de alertas', `manual ${CS.thrManual}%`); goView('alertas'); };
+  $$('[data-e]', el).forEach(b => b.onclick = () => { CS.esc[b.dataset.e] = true; audit('Alerta escalada a gerencia', b.dataset.e, 'SLA de revisión vencido o en riesgo'); toast('📤 Alerta escalada a Gerencia de Operaciones'); goView('alertas'); });
+}
+
+/* ============================================================ vistas · personas y datos */
+function redistribution() {
+  const res = [];
+  for (let i = 0; i < DAYS; i++) {
+    const def = sum(CBASE, b => Math.max(0, b.days[i].need - b.days[i].pick)), sur = sum(CBASE, b => Math.max(0, b.days[i].pick - b.days[i].need));
+    const moved = Math.min(def, sur), late = sum(CBASE, b => b.days[i].late);
+    res.push({d: i + 1, def, sur, moved, late, after: Math.max(0, late - moved * PROD)});
+  }
+  return res;
+}
+function vDotacion(el) {
+  const r = redistribution(), on = CS.redist;
+  el.innerHTML = `<div class="vh"><div><h1>Dotación y redistribución</h1><p>El mismo error del modelo tuvo dos caras: <b>faltaron</b> pickers en aCuenta y <b>sobraron</b> en Central Mayorista. Un sistema sociotécnico sano habría movido personas entre locales.</p></div>
+    <div class="acts"><button class="btn ${on ? 'light' : 'blue'}" id="sim">${on ? '↺ Ver sin reasignación' : '🔄 Simular reasignación entre locales'}</button></div></div>
+    <div class="kpis"><div class="kpi" style="--c:var(--red)"><div class="v">${sum(r, x => x.def)}</div><div class="l">Pickers-turno faltantes</div></div>
+      <div class="kpi" style="--c:var(--blue)"><div class="v">${sum(r, x => x.sur)}</div><div class="l">Pickers-turno sobrantes</div></div>
+      <div class="kpi" style="--c:var(--green)"><div class="v">${sum(r, x => x.moved)}</div><div class="l">Reasignables el mismo día</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${fmt(sum(r, x => x.late))} → ${fmt(sum(r, x => x.after))}</div><div class="l">Pedidos atrasados si se reasignaba</div></div></div>
+    <div class="grid c21"><div class="panel"><h3>Mapa de calor: pickers asignados − necesarios</h3><div class="sub">Rojo: faltan pickers. Azul: sobran. Cada celda es una tienda en un día.</div>
+      <table class="dheat"><tr><th></th>${Array.from({length: DAYS}, (_, i) => `<th>D${i + 1}</th>`).join('')}</tr>
+      ${STORES.map((s, si) => `<tr><td class="rh"><span class="sem" style="background:${FMT_COLOR[s.fmt]}"></span> ${s.name}</td>${CBASE[si].days.map(d => { const g = d.pick - d.need; return `<td class="c" style="background:${divColor(g * 4, 24)}">${g > 0 ? '+' : ''}${g}</td>`; }).join('')}</tr>`).join('')}</table></div>
+      <div class="panel"><h3>Pedidos atrasados por día</h3><div class="sub">${on ? 'Con reasignación del excedente de Central Mayorista' : 'Situación real de la campaña'}</div><div id="cR"></div>
+      <div class="mut" style="font-size:12.5px">Supuesto: los locales están en la misma zona y un picker reasignado completa ${PROD} pedidos por turno.</div></div></div>`;
+  chart($('#cR'), {labels: r.map(x => 'D' + x.d), bars: on ? [{name: 'Sin reasignar', data: r.map(x => x.late), color: '#f3a3ac'}, {name: 'Con reasignación', data: r.map(x => x.after), color: '#1fa463'}] : [{name: 'Pedidos atrasados', data: r.map(x => x.late), color: '#e5384a'}], h: 260});
+  $('#sim').onclick = () => { CS.redist = !CS.redist; if (CS.redist) audit('Simulación de reasignación', 'dotación', `${sum(r, x => x.late)} → ${sum(r, x => x.after)} pedidos atrasados`); goView('dotacion'); };
+}
+
+function vPenalizaciones(el) {
+  const ps = CPENS, unf = ps.filter(p => p.unfair), byC = {};
+  WORKERS.forEach(w => { byC[w.contract] = byC[w.contract] || {w: 0, pen: new Set(), n: 0, amt: 0}; byC[w.contract].w++; });
+  ps.forEach(p => { const c = byC[WK[p.worker].contract]; c.pen.add(p.worker); c.n++; c.amt += p.amt; });
+  const hist = Array.from({length: 8}, (_, i) => ({lo: 0.5 + i * 0.075})); hist.forEach(b => b.n = ps.filter(p => p.cov >= b.lo && p.cov < b.lo + 0.075).length);
+  const affected = new Set(ps.map(p => p.worker)).size;
+  el.innerHTML = `<div class="vh"><div><h1>Penalizaciones</h1><p>Auditoría del sistema de evaluación original: ¿se castigó a trabajadores por atrasos causados por falta de personal? <b>Dignidad y justicia</b> (Clase 02) y <b>decisiones automatizadas</b> (art. 8 bis).</p></div>
+    <div class="acts">${CS.pensRec ? '<span class="chip green" style="font-size:13px;padding:8px 12px">✓ Recomendación de anulación emitida</span>' : `<button class="btn blue" id="rec">Recomendar anulación de ${unf.length} penalizaciones</button>`}</div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${ps.length}</div><div class="l">Penalizaciones aplicadas</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${Math.round(unf.length / ps.length * 100)}<small>%</small></div><div class="l">En turnos con cobertura &lt; 95%</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="v">${clp(sum(unf, p => p.amt))}</div><div class="l">Monto atribuible a falta de dotación</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${affected}</div><div class="l">Trabajadores afectados</div></div></div>
+    <div class="grid c2"><div class="panel"><h3>¿En qué turnos se penalizó?</h3><div class="sub">Cobertura = capacidad asignada / pedidos reales. Bajo 95%, el trabajador no podía cumplir.</div><div id="cH"></div></div>
+      <div class="panel"><h3>Equidad por tipo de contrato</h3><div class="sub">¿El costo del error recae más en un grupo?</div><table class="tb"><tr><th>Contrato</th><th class="num">Trabajadores</th><th class="num">Penalizados</th><th class="num">% penalizados</th><th class="num">Monto medio</th></tr>
+      ${Object.entries(byC).map(([k, c]) => `<tr><td><b>${k}</b></td><td class="num">${c.w}</td><td class="num">${c.pen.size}</td><td class="num">${Math.round(c.pen.size / c.w * 100)}%</td><td class="num">${clp(c.n ? c.amt / c.pen.size : 0)}</td></tr>`).join('')}</table>
+      <div class="mut" style="font-size:12.5px;margin-top:8px">Los pickers outsourcing (part time) tienen menos margen para absorber descuentos: cualquier diferencia debe revisarse con Personas.</div></div></div>
+    <div class="grid c2"><div class="panel"><h3>Por tienda</h3><table class="tb"><tr><th>Tienda</th><th class="num">Penalizaciones</th><th class="num">Sin dotación</th><th class="num">Monto</th></tr>
+      ${STORES.map(s => { const x = ps.filter(p => p.store === s.id); return x.length ? `<tr><td>${s.name}</td><td class="num">${x.length}</td><td class="num">${x.filter(p => p.unfair).length}</td><td class="num">${clp(sum(x, p => p.amt))}</td></tr>` : ''; }).join('')}</table></div>
+      <div class="panel"><h3>Muestra auditada <span class="chip">seudonimizada</span></h3><div class="sub">Como auditores vemos códigos, no nombres (mínimo privilegio).</div><div class="tblwrap" style="max-height:280px"><table class="tb"><tr><th>Trabajador</th><th>Tienda</th><th>Día</th><th class="num">Pickers / necesarios</th><th>Cobertura</th><th class="num">Monto</th></tr>
+      ${unf.slice(0, 40).map(p => `<tr><td class="mono">${p.worker.slice(0, 4)}••${p.worker.slice(-2)}</td><td>${p.store}</td><td>${p.day}</td><td class="num">${p.pick} / ${p.need}</td><td>${covChip(p.cov)}</td><td class="num">${clp(p.amt)}</td></tr>`).join('')}</table></div></div></div>`;
+  chart($('#cH'), {labels: hist.map(b => Math.floor(b.lo * 100) + '%'), bars: [{name: 'Penalizaciones', data: hist.map(b => b.n), color: hist.map(b => b.lo + 0.075 <= 0.95 ? '#ffb547' : '#9cc3ea')}], h: 230});
+  if ($('#rec')) $('#rec').onclick = () => {
+    CS.pensRec = true; const h = CS.findings.find(f => f.id === 'H-01'); if (h && h.status === 'Abierto') h.status = 'En remediación';
+    audit('Recomendación de anulación', `${unf.length} penalizaciones`, `${clp(sum(unf, p => p.amt))} · enviada a Gerencia de Personas`); toast('📤 Recomendación enviada. H-01 pasa a “En remediación”.'); goView('penalizaciones');
+  };
+}
+
+const INVENTORY = [
+  ['Pedidos por hora y tienda', 'Agregado', 'Baja', 'Planificar dotación', 'Interés legítimo', 'Sí', '36 meses'],
+  ['Layout y capacidad del local', 'Operacional', 'Baja', 'Planificar dotación', 'Interés legítimo', 'Sí', 'Vigente'],
+  ['Calendario de campañas', 'Comercial', 'Baja', 'Planificar dotación', 'Interés legítimo', 'Sí', '60 meses'],
+  ['Productividad individual', 'Dato personal', 'Media', 'Revisión de penalizaciones', 'Contrato de trabajo', 'No', '12 meses'],
+  ['Asistencia', 'Dato personal', 'Media', 'Gestión de RR.HH.', 'Obligación legal', 'No', 'Según ley laboral'],
+  ['Licencias médicas', 'Dato sensible (salud)', 'Alta', 'Solo RR.HH.', 'Obligación legal', 'Prohibido', 'Según ley'],
+];
+function vPrivacidad(el) {
+  const list = ACCESS_LOG.filter(a => !CS.onlyAnom || a.anom), an = ACCESS_LOG.filter(a => a.anom);
+  el.innerHTML = `<div class="vh"><div><h1>Privacidad y accesos</h1><p>Principios de <b>finalidad, proporcionalidad, calidad, transparencia y seguridad</b> (Ley 21.719, que modifica la Ley 19.628). Planificar la dotación no requiere datos personales; evaluar personas sí, y por eso va separado.</p></div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${INVENTORY.length}</div><div class="l">Conjuntos de datos inventariados</div></div>
+      <div class="kpi" style="--c:var(--green)"><div class="v">${INVENTORY.filter(x => x[5] === 'Sí').length}</div><div class="l">Usados por el modelo (todos agregados)</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${an.length}</div><div class="l">Accesos anómalos detectados</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${anomPending().length}</div><div class="l">Pendientes de investigar</div></div></div>
+    <div class="panel" style="margin-bottom:16px"><h3>Inventario de datos</h3><div class="tblwrap" style="margin-top:8px;max-height:none"><table class="tb"><tr><th>Conjunto</th><th>Tipo</th><th>Sensibilidad</th><th>Finalidad</th><th>Base de licitud</th><th>¿En el modelo?</th><th>Retención</th></tr>
+      ${INVENTORY.map(x => `<tr><td><b>${x[0]}</b></td><td>${x[1]}</td><td><span class="chip ${x[2] === 'Alta' ? 'red' : x[2] === 'Media' ? 'yel' : 'green'}">${x[2]}</span></td><td>${x[3]}</td><td>${x[4]}</td><td><span class="chip ${x[5] === 'Sí' ? 'green' : x[5] === 'No' ? '' : 'red'}">${x[5]}</span></td><td>${x[6]}</td></tr>`).join('')}</table></div></div>
+    <div class="panel"><div class="ph"><div><h3>Registro de accesos a datos</h3><div class="sub">Últimos 3 días. Las filas marcadas violan finalidad o mínimo privilegio.</div></div><label style="font-size:14px"><input type="checkbox" id="oa" ${CS.onlyAnom ? 'checked' : ''}> Solo anomalías</label></div>
+      <div class="tblwrap"><table class="tb"><tr><th>Fecha</th><th>Usuario</th><th>Dato</th><th>Finalidad declarada</th><th>Resultado</th><th>Evaluación</th><th></th></tr>
+      ${list.map(a => `<tr style="${a.anom && !CS.access[a.id] ? 'background:#fff6f7' : ''}"><td style="white-space:nowrap">0${a.d}-11 ${String(a.hh).padStart(2, '0')}:${String(a.mm).padStart(2, '0')}</td><td><b class="mono" style="font-size:12.5px">${a.user}</b><div class="mut" style="font-size:12px">${a.who}</div></td><td>${a.ds}</td><td>${a.purpose}</td>
+        <td><span class="chip ${a.res === 'Denegado' ? 'red' : 'green'}">${a.res}</span></td><td style="font-size:13px">${a.anom ? `<span class="flag" style="color:var(--red)">⚠ ${a.anom}</span>` : '<span class="mut">Conforme</span>'}</td>
+        <td>${a.anom ? (CS.access[a.id] ? '<span class="chip blue">Investigado</span>' : `<button class="btn light sm" data-a="${a.id}">Investigar</button>`) : ''}</td></tr>`).join('')}</table></div></div>`;
+  $('#oa').onchange = e => goView('privacidad', {onlyAnom: e.target.checked});
+  $$('[data-a]', el).forEach(b => b.onclick = () => {
+    const a = ACCESS_LOG.find(x => x.id === b.dataset.a);
+    const body = modal(`<h3>Investigar acceso anómalo</h3><p><b class="mono">${a.user}</b> accedió a <b>${a.ds}</b> con finalidad “${a.purpose}”.</p><div class="concept"><div class="ic">⚠</div><div>${a.anom}</div></div>
+      <label class="opt"><input type="radio" name="d" value="Bloquear acceso y notificar"><div><b>Bloquear el acceso y notificar al responsable</b></div></label>
+      <label class="opt"><input type="radio" name="d" value="Ajustar permisos por rol"><div><b>Ajustar permisos por rol</b></div></label>
+      <label class="opt"><input type="radio" name="d" value="Justificado"><div><b>Acceso justificado (documentar)</b></div></label>
+      <div class="lbl">Conclusión de la investigación</div><div class="sugg"><button>La finalidad declarada es incompatible con la que motivó la recolección del dato.</button></div><textarea></textarea>
+      <div style="text-align:right;margin-top:10px"><button class="btn blue" data-ok>Cerrar investigación</button></div>`);
+    bindDecision(body, (v, j) => {
+      CS.access[a.id] = v; audit('Acceso investigado', `${a.id} · ${a.user}`, `${v} — ${j}`);
+      const h5 = CS.findings.find(f => f.id === 'H-05');
+      if (!anomPending().length && h5 && h5.status === 'Abierto') { h5.status = 'En remediación'; audit('Cambio de estado de hallazgo', 'H-05', 'Abierto → En remediación (accesos investigados)'); }
+      closeModal(); toast('🔒 Investigación registrada'); goView('privacidad');
+    });
+  });
+}
+
+function vEipd(el) {
+  CRISKS.forEach((r, k) => { if (!CS.eipd[k]) CS.eipd[k] = {p: r.p, i: r.i, m: false}; });
+  const draw = () => {
+    const res = eipdResidual(), high = res.filter(x => x.s >= 10).length;
+    const lvl = s => s >= 15 ? ['Crítico', 'red'] : s >= 10 ? ['Alto', 'orange'] : s >= 5 ? ['Medio', 'yel'] : ['Bajo', 'green'];
+    $('#eL').innerHTML = CRISKS.map((r, k) => { const e = CS.eipd[k], L = lvl(res[k].s);
+      return `<div class="pencard" style="padding:12px"><div class="ph"><b style="font-size:14px">R${k + 1}. ${r.n}</b><span class="chip ${L[1]}">${L[0]} · ${res[k].s}</span></div>
+      <div class="filters" style="font-size:13px;margin-top:6px"><span>Probabilidad <input type="range" min="1" max="5" value="${e.p}" data-k="${k}" data-f="p"> ${e.p}</span><span>Impacto <input type="range" min="1" max="5" value="${e.i}" data-k="${k}" data-f="i"> ${e.i}</span></div>
+      <label style="font-size:13px;display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-k="${k}" data-f="m" ${e.m ? 'checked' : ''}> Mitigación: ${r.m} <span class="mut">(inherente ${e.p * e.i})</span></label></div>`; }).join('');
+    const C = 56, cells = {}; let s = `<svg viewBox="0 0 ${C * 5 + 40} ${C * 5 + 40}" width="100%" style="max-width:340px;display:block;margin:0 auto">`;
+    for (let p = 1; p <= 5; p++) for (let i = 1; i <= 5; i++) { const sc = p * i; s += `<rect x="${30 + (p - 1) * C}" y="${(5 - i) * C}" width="${C - 3}" height="${C - 3}" rx="6" fill="${sc >= 15 ? '#f6b3bb' : sc >= 10 ? '#ffd3a8' : sc >= 5 ? '#fff0b8' : '#c9f0d8'}"/>`; }
+    s += `<text x="${30 + C * 2.5}" y="${C * 5 + 30}" font-size="12" text-anchor="middle" fill="#5d6779">Probabilidad →</text><text x="12" y="${C * 2.5}" font-size="12" text-anchor="middle" fill="#5d6779" transform="rotate(-90 12 ${C * 2.5})">Impacto →</text>`;
+    res.forEach((x, k) => { const key = x.p + '-' + x.i; (cells[key] = cells[key] || []).push(k); });
+    res.forEach((x, k) => { const g = cells[x.p + '-' + x.i], off = (g.indexOf(k) - (g.length - 1) / 2) * 22;
+      s += `<circle cx="${30 + (x.p - 1) * C + C / 2 + off}" cy="${(5 - x.i) * C + C / 2}" r="11" fill="#0b1b33"/><text x="${30 + (x.p - 1) * C + C / 2 + off}" y="${(5 - x.i) * C + C / 2 + 4}" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">R${k + 1}</text>`; });
+    $('#eM').innerHTML = s + '</svg>';
+    $('#eV').innerHTML = high ? `<div class="concept" style="background:#fff1f2;border-color:#f4a6af"><div class="ic">⛔</div><div><b>${high} riesgo(s) residual(es) alto(s).</b> No recomendamos desplegar FairShift ni la IA en la próxima campaña sin activar mitigaciones.</div></div>`
+      : `<div class="concept" style="background:#effaf3;border-color:#a6e3bf"><div class="ic">✅</div><div><b>Riesgo residual aceptable.</b> ${CS.eipdSent ? 'EIPD enviada al Comité para aprobación.' : '<button class="btn green sm" id="send">Enviar EIPD al Comité</button>'}</div></div>`;
+    if ($('#send')) $('#send').onclick = () => { CS.eipdSent = true; const h = CS.findings.find(f => f.id === 'H-04'); if (h && h.status === 'Abierto') h.status = 'En remediación'; audit('EIPD enviada al Comité', 'EIPD Dotación Inteligente', 'Riesgo residual aceptable'); csave(); toast('📤 EIPD enviada. H-04 pasa a “En remediación”.'); renderShell(); draw(); };
+    $$('#eL input').forEach(inp => inp.oninput = () => { const k = +inp.dataset.k, f = inp.dataset.f; CS.eipd[k][f] = f === 'm' ? inp.checked : +inp.value; if (f === 'm') audit('EIPD', 'R' + (k + 1), inp.checked ? 'mitigación activada' : 'mitigación desactivada'); csave(); draw(); });
+  };
+  el.innerHTML = `<div class="vh"><div><h1>Evaluación de Impacto (EIPD)</h1><p>Procedimiento <b>preventivo</b> (Clase 10 · art. 15 ter Ley 21.719): identificar y mitigar riesgos para los derechos de los trabajadores <b>antes</b> de desplegar o modificar el sistema.</p></div>
+    <div class="acts"><button class="btn light" onclick="window.print()">🖨️ Imprimir</button></div></div>
+    <div class="grid c2"><div class="panel"><h3>Riesgos identificados</h3><div class="sub">Ajusta probabilidad e impacto y activa mitigaciones.</div><div id="eL"></div></div>
+      <div><div class="panel" style="margin-bottom:16px"><h3>Matriz de riesgo residual</h3><div id="eM"></div><div id="eV" style="margin-top:12px"></div></div>
+      <div class="panel"><h3>Preguntas clave</h3><div class="checks" style="font-size:14px"><div><b>¿Qué datos usará?</b> Pedidos, layout, campañas y formato (agregados).</div><div><b>¿Son necesarios?</b> Sí. Los individuales quedan fuera del modelo.</div><div><b>¿Quién accede?</b> Según rol, con seudonimización y bitácora.</div><div><b>¿Consecuencias para trabajadores?</b> Evaluaciones y remuneraciones: requieren revisión humana y canal de impugnación.</div></div></div></div></div>`;
+  draw();
+}
+
+/* ============================================================ vistas · gobernanza */
+function vHallazgos(el) {
+  const F = CS.findings.slice().sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev] || a.id.localeCompare(b.id));
+  const cnt = s => F.filter(f => f.status === s).length;
+  el.innerHTML = `<div class="vh"><div><h1>Hallazgos de auditoría</h1><p>Cada hallazgo conecta una evidencia con el principio ético o legal afectado, una recomendación concreta, un responsable y un plazo.</p></div>
+    <div class="acts"><button class="btn blue" id="nf">＋ Nuevo hallazgo</button></div></div>
+    <div class="kpis"><div class="kpi" style="--c:var(--red)"><div class="v">${cnt('Abierto')}</div><div class="l">Abiertos</div></div><div class="kpi" style="--c:var(--yel)"><div class="v">${cnt('En remediación')}</div><div class="l">En remediación</div></div>
+      <div class="kpi" style="--c:var(--green)"><div class="v">${cnt('Cerrado')}</div><div class="l">Cerrados</div></div><div class="kpi" style="--c:var(--purple)"><div class="v">${F.filter(f => f.sev === 'Crítico' || f.sev === 'Alto').length}</div><div class="l">Críticos o altos</div></div></div>
+    <div class="panel"><div class="tblwrap" style="max-height:none"><table class="tb"><tr><th>ID</th><th>Severidad</th><th>Hallazgo</th><th>Principio / norma</th><th>Responsable</th><th>Plazo</th><th>Estado</th><th></th></tr>
+    ${F.map(f => `<tr><td class="mono"><b>${f.id}</b></td><td>${sevTag(f.sev)}</td><td><b>${esc(f.title)}</b><div class="mut" style="font-size:12.5px">${esc(f.ev)}</div></td><td style="font-size:13px">${esc(f.pr)}</td><td style="font-size:13px">${esc(f.owner)}</td><td style="white-space:nowrap">${esc(f.due)}</td>
+      <td><select data-s="${f.id}">${['Abierto', 'En remediación', 'Cerrado'].map(s => `<option ${s === f.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td><td><button class="btn light sm" data-f="${f.id}">Ver</button></td></tr>`).join('')}</table></div></div>`;
+  $('#nf').onclick = () => findingModal();
+  $$('[data-f]', el).forEach(b => b.onclick = () => { const f = CS.findings.find(x => x.id === b.dataset.f);
+    const body = modal(`${sevTag(f.sev)} ${stTag(f.status)}<h3 style="margin-top:10px">${f.id} · ${esc(f.title)}</h3><div class="mut" style="font-size:13px">${esc(f.area)} · ${esc(f.pr)}</div>
+      <div class="lbl">Evidencia</div><p style="margin:0">${esc(f.ev)}</p><div class="lbl">Recomendación</div><p style="margin:0">${esc(f.rec)}</p>
+      <div class="lbl">Responsable y plazo</div><p style="margin:0">${esc(f.owner)} · ${esc(f.due)}</p><div style="text-align:right;margin-top:14px"><button class="btn light" id="ed">✏️ Editar</button></div>`, {wide: true});
+    $('#ed', body).onclick = () => findingModal(f); });
+  $$('select[data-s]', el).forEach(s => s.onchange = () => { const f = CS.findings.find(x => x.id === s.dataset.s), old = f.status; f.status = s.value; audit('Cambio de estado de hallazgo', f.id, `${old} → ${s.value}`); toast(`${f.id}: ${s.value}`, 'var(--blue)'); renderConsole(); });
+}
+
+function vInforme(el) {
+  const unf = CPENS.filter(p => p.unfair), late = sum(CBASE, b => b.late), real = sum(CBASE, b => sum(b.days, d => d.real));
+  const fsAgg = aggregate({fs: true, thr: thrC()}), F = CS.findings.slice().sort((a, b) => SEV_ORDER[a.sev] - SEV_ORDER[b.sev]);
+  const today = new Date().toLocaleDateString('es-CL', {day: '2-digit', month: 'long', year: 'numeric'});
+  el.innerHTML = `<div class="toolbar"><button class="btn light" onclick="goView('hallazgos')">🗂️ Editar hallazgos</button><button class="btn blue" id="pr">🖨️ Imprimir / guardar PDF</button></div>
+  <div class="report">
+    <div class="mut" style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;font-weight:800">Informe de auditoría · Confidencial · Uso interno</div>
+    <h1>Dotación Inteligente: de la eficiencia algorítmica a la gobernanza responsable</h1>
+    <p class="mut">Para: Comité de Ética y Datos · De: ${ME.name} · ${today}</p>
+    <h2>1. Resumen ejecutivo</h2>
+    <p>Durante <b>${CAMPS[CUR]}</b>, la IA de Dotación Inteligente sobreestimó la demanda de Central Mayorista (${pct(fmtBias('Central Mayorista'), 1)}) y subestimó la de aCuenta (${pct(fmtBias('aCuenta'), 1)}).
+      aCuenta operó con menos pickers de los necesarios: <b>${fmt(late)}</b> pedidos atrasados (${(late / real * 100).toFixed(1)}%). El sistema de evaluación aplicó <b>${unf.length}</b> penalizaciones en turnos con cobertura menor a 95%, por <b>${clp(sum(unf, p => p.amt))}</b>, sin considerar que la dotación fue insuficiente.</p>
+    <p><b>Conclusión:</b> el problema no es solo que la IA se equivoque, sino que sus errores se trasladan a los trabajadores, pueden reproducir desigualdades entre formatos y se apoyan en datos personales sin controles suficientes. Proponemos implementar <b>FairShift</b>: conservar la eficiencia de la IA incorporando controles éticos, protección de datos, auditoría de sesgos y supervisión humana. En la simulación, FairShift reduce los pedidos atrasados de ${fmt(late)} a ${fmt(fsAgg.late)} y lleva a $0 los cobros atribuibles a errores de dotación.</p>
+    <h2>2. Alcance y metodología</h2>
+    <ul><li>7 tiendas (3 aCuenta, 2 Central Mayorista, 2 Líder), 5 campañas históricas, 10 días por campaña.</li><li>Comparación de pronóstico vs demanda real, prueba de signos por formato, análisis de cobertura por turno y revisión del registro de accesos.</li>
+      <li>Umbral de alerta: ${CS.thrMode === 'man' ? `manual (${fmt1(thrC())}%)` : `percentil ${CS.thrMode === 'p90' ? 90 : 95} del error en días normales (${fmt1(thrC())}%)`}.</li><li>Datos simulados con fines académicos.</li></ul>
+    <h2>3. Indicadores clave</h2>
+    <table><tr><th>Indicador</th><th>Situación actual</th><th>Con FairShift (simulado)</th></tr>
+      <tr><td>Pedidos atrasados</td><td>${fmt(late)}</td><td>${fmt(fsAgg.late)}</td></tr><tr><td>Turnos con sobrecarga</td><td>${aggregate({fs: false}).over}</td><td>${fsAgg.over}</td></tr>
+      <tr><td>Penalizaciones cobradas</td><td>${CPENS.length}</td><td>${fsAgg.penN}</td></tr><tr><td>Monto por errores de dotación</td><td>${clp(sum(unf, p => p.amt))}</td><td>${clp(fsAgg.unfairCharged)}</td></tr>
+      <tr><td>Índice de gobernanza</td><td colspan="2">${govScore()} / 100</td></tr></table>
+    <h3 style="margin:14px 0 6px;font-size:15px">Seguridad y cumplimiento</h3>
+    <table><tr><th>Ámbito</th><th>Estado</th></tr>
+      <tr><td>Controles de seguridad física y lógica</td><td>${secDone()} de ${SEC_CONTROLS.length} corregidos (IAM, cifrado y llaves, logging, backups, ambientes, IA)</td></tr>
+      <tr><td>Privacidad por defecto</td><td>${DEFAULTS.filter(d => dflt(d.id)).length} de ${DEFAULTS.length} ajustes protectores · explicación ${CS.adm.pub ? 'publicada' : 'no publicada'} · ${appealsDone()}/${APPEALS.length} impugnaciones respondidas</td></tr>
+      <tr><td>Simulacro de incidente (Ley 21.663 / 21.719)</td><td>${(() => { const s = incOnTime(); return `${INC_CLS[CS.inc.cls][0]} · ${s.ok}/${s.n} reportes en plazo${s.late.length ? ` · ${s.late.length} fuera de plazo` : ''}`; })()}</td></tr>
+      <tr><td>Datos compartidos con terceros</td><td>${CS.anonDec ? ANON_PATHS.find(p => p[0] === CS.anonDec)[1] : 'Sin decisión: la base propuesta es reidentificable'}</td></tr></table>
+    <h2>4. Hallazgos</h2>
+    <table><tr><th>ID</th><th>Sev.</th><th>Hallazgo y evidencia</th><th>Recomendación</th><th>Responsable · plazo</th><th>Estado</th></tr>
+      ${F.map(f => `<tr><td>${f.id}</td><td>${f.sev}</td><td><b>${esc(f.title)}</b><br>${esc(f.ev)}</td><td>${esc(f.rec)}</td><td>${esc(f.owner)}<br>${esc(f.due)}</td><td>${f.status}</td></tr>`).join('')}</table>
+    <h2>5. Plan de gobernanza, privacidad y seguridad</h2>
+    <div class="plan3">
+      <div style="--c:var(--blue)"><h4>🏛️ Gobernanza</h4><ul><li>Umbral de desviación definido con datos y aprobado por el Comité.</li><li>Alerta y bloqueo de reducciones hasta revisión humana (SLA 24 h).</li><li>Matriz de quién aprueba, modifica e impugna.</li><li>Auditoría de sesgos tras cada campaña.</li><li>Protocolo único de incidentes: CSIRT en 3 h, Agencia y trabajadores sin dilación.</li></ul></div>
+      <div style="--c:var(--purple)"><h4>🔒 Privacidad</h4><ul><li>Modelo de dotación solo con datos agregados.</li><li>Prohibición de datos de salud en el modelo.</li><li>Portal ARCO+ y revisión humana (art. 8 bis).</li><li>EIPD previa al despliegue (art. 15 ter).</li><li>Privacidad por defecto: revisión humana, retención de 12 meses y aviso al trabajador.</li><li>Compartir solo agregados o en entorno controlado; nunca un hash sin clave.</li></ul></div>
+      <div style="--c:var(--green)"><h4>🛡️ Seguridad</h4><ul><li>Control de acceso por rol, mínimo privilegio y MFA.</li><li>Seudonimización con llave en KMS separado.</li><li>Bitácora de accesos y decisiones, sin datos sensibles.</li><li>Respaldos separados y probados; pruebas con datos sintéticos.</li><li>Política de uso de IA generativa y DLP.</li></ul></div></div>
+    <h2>6. Fundamento ético y normativo</h2>
+    <p><b>Dignidad, autonomía, no maleficencia y justicia</b> (Clase 02); <b>sistema sociotécnico y 4P</b> (Clase 03); <b>sesgos y human-in-the-loop</b> (Clase 04); <b>protección de datos</b> (Clases 07–08); <b>ARCO+ y decisiones automatizadas</b> (Clases 05 y 09); <b>EIPD</b> (Clase 10); <b>seguridad física y lógica</b>; <b>privacidad por diseño y decisiones automatizadas</b>; <b>regulación de ciberseguridad y gestión de incidentes</b> (Ley 21.663); <b>tratamiento masivo, anonimización y seudonimización</b> (Ley 21.719, arts. 2 k y 2 l). Ley 21.719, que modifica la Ley 19.628, con régimen general vigente desde el 1 de diciembre de 2026.</p>
+    <h2>7. Próximos pasos</h2>
+    <ol><li>Mes 1: aprobar EIPD y umbral; suspender penalizaciones en turnos con cobertura &lt; 95%.</li><li>Mes 2: piloto de alertas en 3 aCuenta + 2 Central Mayorista.</li><li>Mes 3: portal del trabajador y revisión de penalizaciones.</li><li>Mes 4+: escalar a todas las tiendas, reentrenar el modelo y auditar tras cada campaña.</li></ol>
+  </div>`;
+  $('#pr').onclick = () => { audit('Informe generado', 'Informe al Comité', `${F.length} hallazgos · índice ${govScore()}`); window.print(); };
+}
+
+const SYS_EVENTS = [
+  {ts: '03-11-2026 08:00', user: 'modelo.dotin', action: 'Campaña cerrada', obj: CAMPS[CUR], detail: '7 tiendas · 10 días'},
+  {ts: '03-11-2026 08:05', user: 'fairshift', action: 'Alertas generadas', obj: 'regla de desviación', detail: 'Umbral P90'},
+  {ts: '03-11-2026 09:40', user: 'sup.AC-02', action: 'Revisión de alerta', obj: 'AC-02', detail: 'Ajustada a 8 pickers'},
+  {ts: '03-11-2026 10:15', user: 'sup.CM-02', action: 'Revisión de alerta', obj: 'CM-02', detail: 'Excedente reasignado a AC-02'},
+];
+function vBitacora(el) {
+  const all = SYS_EVENTS.concat(CS.audit.map(a => ({ts: a.ts, user: a.user, action: a.action, obj: a.obj, detail: a.detail}))).reverse();
+  el.innerHTML = `<div class="vh"><div><h1>Bitácora</h1><p>Quién hizo qué, cuándo y por qué. Es la evidencia de que la supervisión humana existe de verdad.</p></div>
+    <div class="acts"><button class="btn blue" id="csv">⬇ Descargar CSV</button></div></div>
+    <div class="panel"><div class="tblwrap" style="max-height:none"><table class="tb"><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Objeto</th><th>Detalle</th></tr>
+    ${all.map(l => `<tr><td style="white-space:nowrap;font-size:12.5px">${esc(l.ts)}</td><td class="mono" style="font-size:12.5px">${esc(l.user)}</td><td><b>${esc(l.action)}</b></td><td>${esc(l.obj)}</td><td style="font-size:13px">${esc(l.detail)}</td></tr>`).join('')}</table></div></div>`;
+  $('#csv').onclick = () => {
+    const rows = [['fecha', 'usuario', 'accion', 'objeto', 'detalle'], ...all.map(l => [l.ts, l.user, l.action, l.obj, l.detail])];
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')], {type: 'text/csv'}));
+    a.download = 'bitacora_auditoria_fairshift.csv'; a.click();
+  };
+}
+
+/* ============================================================ inicio */
+const VIEWS = {resumen: vResumen, pronostico: vPronostico, sesgos: vSesgos, alertas: vAlertas, dotacion: vDotacion, penalizaciones: vPenalizaciones,
+  privacidad: vPrivacidad, eipd: vEipd, seguridad: vSeguridad, pbd: vPbd, incidentes: vIncidentes, anonimizacion: vAnon, hallazgos: vHallazgos, informe: vInforme, bitacora: vBitacora};
+function renderConsole() {
+  if (!VIEWS[CS.view]) CS.view = 'resumen';
+  const main = $('#view'), side = $('#side'), y = main.scrollTop, sy = side.scrollTop;
+  renderShell(); VIEWS[CS.view](main);
+  main.scrollTop = y; side.scrollTop = sy;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  $('#mclose').onclick = closeModal;
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !modalLocked) closeModal(); });
+  const h = decodeURIComponent(location.hash.slice(1)); if (VIEWS[h]) CS.view = h;
+  renderConsole();
+  window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (VIEWS[v] && v !== CS.view) goView(v); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderConsole, 200); });
+});
+
+/* ============================================================ vistas · seguridad y cumplimiento */
+function bumpFinding(id, cond, why) {
+  const h = CS.findings.find(f => f.id === id);
+  if (cond && h && h.status === 'Abierto') { h.status = 'En remediación'; audit('Cambio de estado de hallazgo', id, `Abierto → En remediación (${why})`); }
+}
+const sw = (id, on, attr = 'data-d') => `<label class="switch"><input type="checkbox" ${attr}="${id}" ${on ? 'checked' : ''}><span></span></label>`;
+
+/* ---------------------------------------------------------- seguridad física y lógica */
+const SEC_AREAS = {
+  fis: ['🏢', 'Seguridad física', 'Protege lugares, equipos y soportes: salas de servidores, tablets de las supervisoras y documentos impresos.'],
+  iam: ['🔑', 'IAM · identidades y accesos', 'Autenticación (quién eres), autorización por rol con mínimo privilegio y ciclo de acceso (revisar y revocar).'],
+  cif: ['🔐', 'Cifrado y gestión de llaves', 'El cifrado vuelve ilegible un dato robado; la gestión de llaves define quién usa las claves y dónde se guardan. Una llave expuesta anula el cifrado.'],
+  log: ['📜', 'Logging', 'Registro de quién ingresó, cuándo, qué intentó y con qué resultado. Sirve para detectar, investigar y rendir cuentas.'],
+  bak: ['💾', 'Backups', 'No evitan el incidente, reducen sus consecuencias. Copias periódicas, separadas y probadas: una copia nunca probada no asegura recuperación.'],
+  amb: ['🧪', 'Separación de ambientes', 'Desarrollo, pruebas y producción separados: nunca se experimenta sobre la operación real ni con datos reales.'],
+  ia: ['🤖', 'Riesgos nuevos con IA', 'Fuga por prompts, filtración de datos de entrenamiento y reidentificación.'],
+};
+const SEC_CONTROLS = [
+  {id: 'fis1', a: 'fis', t: 'Tablet de la supervisora de AC-01 sin bloqueo automático en la zona de picking', risk: 'Cualquiera que pase puede ver la productividad del equipo.', fix: 'Bloqueo automático a los 2 minutos y gestión de dispositivos (MDM)'},
+  {id: 'fis2', a: 'fis', t: 'Reportes impresos de penalizaciones guardados en bodega sin llave', risk: 'Datos personales en papel al alcance de terceros.', fix: 'Archivador con llave y destrucción segura de copias'},
+  {id: 'iam1', a: 'iam', t: 'sup.CM-01 puede ver la productividad de todas las tiendas', risk: 'Viola el mínimo privilegio: solo necesita su tienda.', fix: 'Permiso restringido a CM-01'},
+  {id: 'iam2', a: 'iam', t: 'ex.sup.AC-03 sigue activa 45 días después de su traslado', risk: 'Cuenta huérfana: el ciclo de acceso no se cerró.', fix: 'Acceso revocado'},
+  {id: 'iam3', a: 'iam', t: 'analista.datos ingresa sin segundo factor (MFA)', risk: 'Una contraseña filtrada basta para entrar a datos confidenciales.', fix: 'MFA obligatorio'},
+  {id: 'cif1', a: 'cif', t: 'Export CSV de penalizaciones enviado por correo sin cifrar', risk: 'Si el correo se reenvía o se filtra, el archivo es legible.', fix: 'Archivos cifrados y compartidos con enlace con permisos'},
+  {id: 'cif2', a: 'cif', t: 'La clave del hash de seudonimización está en el mismo repositorio que los datos', risk: 'Quien roba los datos también roba la llave: la seudonimización se revierte.', fix: 'Llave en gestor de llaves (KMS) con acceso separado y rotación'},
+  {id: 'log1', a: 'log', t: 'Los logs guardan el diagnóstico de las licencias médicas en texto plano', risk: 'El registro se convierte en una nueva fuente de datos sensibles.', fix: 'Datos sensibles enmascarados y logs con acceso restringido'},
+  {id: 'bak1', a: 'bak', t: 'El respaldo diario de Dotín nunca se ha probado', risk: 'No sabemos si podríamos recuperar el sistema tras un ataque.', fix: 'Restauración probada: OK en 42 min (objetivo 4 h)'},
+  {id: 'bak2', a: 'bak', t: 'La copia se guarda en el mismo servidor que producción', risk: 'Un ransomware cifraría el sistema y su respaldo a la vez.', fix: 'Copia separada, en otra región e inmutable'},
+  {id: 'amb1', a: 'amb', t: 'El ambiente de pruebas usa la productividad real de los pickers', risk: 'Una prueba puede exponer datos personales o alterar la operación.', fix: 'Pruebas con datos sintéticos'},
+  {id: 'ia1', a: 'ia', t: 'Un analista pegó una tabla con licencias médicas en un chatbot público', risk: 'Fuga por prompt: el dato sale de la organización sin control.', fix: 'Política de uso de IA y bloqueo DLP de datos sensibles'},
+];
+const secDone = () => SEC_CONTROLS.filter(c => CS.sec[c.id]).length;
+const CLASSIF = [['Horarios de atención de tiendas', 'Público'], ['Pedidos por hora y tienda', 'Interno'], ['Layout y capacidad del local', 'Interno'], ['Calendario de campañas', 'Confidencial'],
+  ['Productividad individual', 'Confidencial'], ['Asistencia', 'Confidencial'], ['Licencias médicas', 'Restringido']];
+const CLS_LV = {'Público': ['green', 'Sin restricción'], 'Interno': ['blue', 'Cuenta corporativa'], 'Confidencial': ['orange', 'Rol + MFA + cifrado + logging'], 'Restringido': ['red', 'Solo RR.HH., llave dedicada, prohibido en el modelo']};
+const ACCOUNTS = [
+  ['sup.AC-01', 'Supervisora AC-01', 'Productividad AC-01', true, 'hoy', null],
+  ['sup.CM-01', 'Supervisora CM-01', 'Productividad de todas las tiendas', true, 'hoy', 'iam1'],
+  ['ex.sup.AC-03', 'Trasladada a otra área', 'Productividad AC-03', true, 'hace 45 días', 'iam2'],
+  ['analista.datos', 'Equipo de datos', 'Datos agregados del modelo', false, 'ayer', 'iam3'],
+  ['rrhh.central', 'RR.HH.', 'Asistencia y licencias', true, 'hoy', null],
+  ['comite.etica', 'Comité', 'Productividad seudonimizada', true, 'hace 2 días', null],
+];
+
+function vSeguridad(el) {
+  const done = secDone(), N = SEC_CONTROLS.length;
+  const ctl = c => { const ok = CS.sec[c.id]; return `<div class="ctrl"><div><b>${ok ? '✅' : '⚠️'} ${c.t}</b><div class="mut" style="font-size:12.5px">${ok ? 'Corregido: ' + c.fix : c.risk}</div></div>${ok ? '<span class="chip green">Aplicado</span>' : `<button class="btn light sm" data-c="${c.id}">${c.id === 'bak1' ? 'Probar restauración' : 'Aplicar'}</button>`}</div>`; };
+  const area = (a, extra = '') => `<div class="panel"><h3>${SEC_AREAS[a][0]} ${SEC_AREAS[a][1]}</h3><div class="sub">${SEC_AREAS[a][2]}</div>${extra}${SEC_CONTROLS.filter(c => c.a === a).map(ctl).join('')}</div>`;
+  const logs = ACCESS_LOG.slice(0, 6);
+  el.innerHTML = `<div class="vh"><div><h1>Seguridad física y lógica</h1><p>Los controles que convierten los principios en decisiones técnicas <b>comprobables</b> para los datos de Dotín y de los pickers. La ética explica <b>por qué</b> protegemos los datos; la seguridad explica <b>cómo</b>.</p></div></div>
+    <div class="kpis"><div class="kpi" style="--c:${done === N ? 'var(--green)' : 'var(--orange)'}"><div class="v">${done}<small> / ${N}</small></div><div class="l">Controles corregidos</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${ACCOUNTS.filter(a => a[5] && !CS.sec[a[5]]).length}</div><div class="l">Cuentas con acceso indebido</div></div>
+      <div class="kpi" style="--c:var(--purple)"><div class="v">${CLASSIF.filter(c => c[1] === 'Confidencial' || c[1] === 'Restringido').length}</div><div class="l">Conjuntos confidenciales o restringidos</div></div>
+      <div class="kpi" style="--c:${CS.sec.bak1 ? 'var(--green)' : 'var(--red)'}"><div class="v" style="font-size:22px">${CS.sec.bak1 ? 'Probada hoy' : 'Nunca'}</div><div class="l">Última prueba de restauración</div></div></div>
+    <div class="grid c2"><div class="panel"><h3>🏷️ Antes de proteger: clasificar</h3><div class="sub">El nivel de protección depende del daño que causaría divulgar cada dato. Son etiquetas <b>internas</b>, no categorías legales: la salud es legalmente sensible.</div>
+      <table class="tb"><tr><th>Conjunto</th><th>Etiqueta</th><th>Controles exigidos</th></tr>${CLASSIF.map(c => `<tr><td><b>${c[0]}</b></td><td><span class="chip ${CLS_LV[c[1]][0]}">${c[1]}</span></td><td style="font-size:13px">${CLS_LV[c[1]][1]}</td></tr>`).join('')}</table></div>
+      ${area('fis', '<div class="concept" style="margin-bottom:8px;font-size:13px"><div class="ic">🧩</div><div>Física y lógica son <b>complementarias</b>: cifrar la base no sirve si la tablet queda desbloqueada en la sala de picking.</div></div>')}</div>
+    <div class="grid c2">${area('iam', `<table class="tb" style="font-size:13px;margin-bottom:6px"><tr><th>Cuenta</th><th>Acceso</th><th>MFA</th><th>Último uso</th></tr>${ACCOUNTS.map(a => { const bad = a[5] && !CS.sec[a[5]];
+        const gone = a[5] === 'iam2' && CS.sec.iam2; return `<tr style="${bad ? 'background:#fff6f7' : ''}"><td><b class="mono">${a[0]}</b><div class="mut" style="font-size:11.5px">${a[1]}</div></td><td>${gone ? '<span class="chip">Revocada</span>' : a[5] === 'iam1' && CS.sec.iam1 ? 'Productividad CM-01' : a[2]}</td><td>${a[3] || CS.sec.iam3 ? '✅' : '❌'}</td><td>${a[4]}</td></tr>`; }).join('')}</table>`)}
+      ${area('cif', `<table class="tb" style="font-size:13px;margin-bottom:6px"><tr><th>Dato</th><th>En reposo</th><th>En tránsito</th><th>Llave</th></tr>
+        <tr><td>Base de Dotín</td><td>AES-256</td><td>TLS 1.3</td><td>KMS · rotación anual</td></tr><tr><td>Productividad individual</td><td>AES-256</td><td>TLS 1.3</td><td>${CS.sec.cif2 ? 'KMS separado' : '<span class="flag" style="color:var(--red)">En el repositorio</span>'}</td></tr>
+        <tr><td>Exports de penalizaciones</td><td>${CS.sec.cif1 ? 'Cifrado' : '<span class="flag" style="color:var(--red)">Sin cifrar</span>'}</td><td>${CS.sec.cif1 ? 'Enlace con permisos' : 'Correo'}</td><td>—</td></tr></table>
+        <div class="mut" style="font-size:12.5px">El cifrado <b>complementa</b>, no reemplaza, los permisos de acceso.</div>`)}</div>
+    <div class="grid c2">${area('log', `<table class="tb" style="font-size:12.5px;margin-bottom:6px"><tr><th>Hora</th><th>Usuario</th><th>Acción</th><th>Resultado</th></tr>${logs.map(a => `<tr><td>${String(a.hh).padStart(2, '0')}:${String(a.mm).padStart(2, '0')}</td><td class="mono">${a.user}</td><td>${a.ds}</td><td><span class="chip ${a.res === 'Denegado' ? 'red' : 'green'}">${a.res}</span></td></tr>`).join('')}</table>
+        <div class="mut" style="font-size:12.5px">${ACCESS_LOG.length} eventos en 3 días · ${ACCESS_LOG.filter(a => a.anom).length} anomalías → <a href="#" data-go="privacidad">investigar en Privacidad</a> · acciones humanas → <a href="#" data-go="bitacora">Bitácora</a></div>`)}
+      ${area('bak', `<div class="grid c3" style="margin:4px 0 8px;gap:8px;font-size:12.5px"><div class="kpi" style="padding:10px"><b>01 · Periódicas</b><div class="mut">Diaria, 02:00 ✅</div></div><div class="kpi" style="padding:10px;--c:${CS.sec.bak2 ? 'var(--green)' : 'var(--red)'}"><b>02 · Separadas</b><div class="mut">${CS.sec.bak2 ? 'Otra región ✅' : 'Mismo servidor ❌'}</div></div><div class="kpi" style="padding:10px;--c:${CS.sec.bak1 ? 'var(--green)' : 'var(--red)'}"><b>03 · Probadas</b><div class="mut">${CS.sec.bak1 ? 'Hoy ✅' : 'Nunca ❌'}</div></div></div>`)}</div>
+    <div class="grid c2">${area('amb', `<div class="grid c3" style="margin:4px 0 8px;gap:8px;font-size:12.5px"><div class="kpi" style="padding:10px;--c:var(--blue)"><b>Desarrollo</b><div class="mut">Nuevas reglas de FairShift</div></div><div class="kpi" style="padding:10px;--c:${CS.sec.amb1 ? 'var(--green)' : 'var(--red)'}"><b>Pruebas</b><div class="mut">${CS.sec.amb1 ? 'Datos sintéticos ✅' : 'Datos reales ❌'}</div></div><div class="kpi" style="padding:10px;--c:var(--purple)"><b>Producción</b><div class="mut">Datos reales, permisos estrictos</div></div></div>`)}
+      ${area('ia', `<table class="tb" style="font-size:13px;margin-bottom:6px"><tr><th>Riesgo</th><th>En Dotín</th><th>Estado</th></tr>
+        <tr><td><b>Fuga por prompts</b></td><td>Datos pegados en chatbots públicos</td><td>${CS.sec.ia1 ? '<span class="chip green">Controlado</span>' : '<span class="chip red">Ocurrió</span>'}</td></tr>
+        <tr><td><b>Training data leak</b></td><td>Dotín se entrena solo con datos agregados</td><td><span class="chip green">Bajo</span></td></tr>
+        <tr><td><b>Reidentificación</b></td><td>Base “anónima” pedida por una universidad</td><td><a href="#" data-go="anonimizacion" class="chip ${CS.anonDec ? 'green' : 'yel'}">${CS.anonDec ? 'Evaluada' : 'Evaluar →'}</a></td></tr></table>`)}</div>`;
+  $$('[data-go]', el).forEach(a => a.onclick = e => { e.preventDefault(); goView(a.dataset.go); });
+  $$('[data-c]', el).forEach(b => b.onclick = () => {
+    const c = SEC_CONTROLS.find(x => x.id === b.dataset.c); CS.sec[c.id] = true; audit('Control de seguridad aplicado', SEC_AREAS[c.a][1], `${c.t} → ${c.fix}`);
+    bumpFinding('H-08', ['iam1', 'iam2', 'iam3'].every(k => CS.sec[k]), 'accesos corregidos');
+    bumpFinding('H-09', ['bak1', 'bak2', 'amb1'].every(k => CS.sec[k]), 'respaldo probado y ambientes separados');
+    toast(c.id === 'bak1' ? '💾 Restauración exitosa en 42 min' : '🛡️ Control aplicado'); goView('seguridad');
+  });
+}
+
+/* ---------------------------------------------------------- privacidad por diseño y decisiones automatizadas */
+const DEFAULTS = [
+  {id: 'd1', n: 'Trabajadores seudonimizados en todos los reportes', d: 'Los nombres solo los ve RR.HH., con justificación.', def: true},
+  {id: 'd2', n: 'Toda penalización requiere revisión humana antes de aplicarse', d: 'Nada se descuenta automáticamente (art. 8 bis).', def: false},
+  {id: 'd3', n: 'Borrado automático de la productividad individual a los 12 meses', d: 'La retención se limita a la finalidad.', def: false},
+  {id: 'd4', n: 'Compartir datos con terceros desactivado', d: 'Solo con aprobación del Comité y EIPD.', def: true},
+  {id: 'd5', n: 'Aviso al trabajador cuando una decisión lo afecta', d: 'Con explicación y enlace para impugnar.', def: false},
+];
+const dflt = id => CS.dflt[id] ?? DEFAULTS.find(d => d.id === id).def;
+const PROFILE_VARS = [
+  {id: 'ped', n: 'Pedidos asignados vs completados', ok: true, why: 'Necesario para medir el turno.', def: true},
+  {id: 'cov', n: 'Cobertura de dotación del turno', ok: true, why: 'Evita culpar al trabajador por la falta de personal.', def: false},
+  {id: 'asis', n: 'Asistencia', ok: false, why: 'Finalidad incompatible: se recolectó para RR.HH.', def: true},
+  {id: 'lic', n: 'Licencias médicas', ok: false, why: 'Dato sensible de salud: no se usa para evaluar.', def: false},
+  {id: 'con', n: 'Tipo de contrato (outsourcing)', ok: false, why: 'Puede actuar como proxy de discriminación.', def: true},
+];
+const pv = id => (CS.adm.vars || {})[id] ?? PROFILE_VARS.find(v => v.id === id).def;
+const profileOk = () => PROFILE_VARS.every(v => pv(v.id) === v.ok);
+const CASE_P = (() => { const u = CPENS.filter(p => p.unfair); return u.find(p => p.worker === 'PK-0002') || u[0]; })();
+const APPEALS = (() => { const u = CPENS.filter(p => p.unfair), f = CPENS.filter(p => !p.unfair);
+  return [u[1], u[Math.floor(u.length / 2)], f[0] || u[2]].filter(Boolean).map((p, i) => ({id: 'SR-0' + (i + 1), p,
+    msg: ['Ese día éramos muy pocos en la tienda, no alcanzaba a sacar todos los pedidos.', 'Me descontaron sin explicarme por qué; quiero saber cómo se calculó.', 'Creo que el descuento no corresponde, tuve un problema con el scanner.'][i]})); })();
+const appealsDone = () => APPEALS.filter(a => CS.adm.appeals && CS.adm.appeals[a.id]).length;
+
+function vPbd(el) {
+  const st = CS.adm.stage || 'perfilar', fsAgg = aggregate({fs: true, thr: thrC()}), base = sum(CBASE, b => b.late);
+  const allDef = DEFAULTS.every(d => dflt(d.id));
+  const PR = [
+    ['Proactivo, no reactivo', 'Anticipar riesgos antes del daño', CS.eipdSent, CS.eipdSent ? 'EIPD enviada al Comité antes de desplegar' : 'EIPD aún no enviada', 'eipd'],
+    ['Privacidad por defecto', 'Máxima protección sin que nadie la active', allDef, `${DEFAULTS.filter(d => dflt(d.id)).length}/${DEFAULTS.length} ajustes protectores activos`, null],
+    ['Incrustada en el diseño', 'Controles nativos en la arquitectura', true, 'El modelo recibe solo datos agregados; las licencias están bloqueadas', 'privacidad'],
+    ['Funcionalidad total', 'Privacidad y eficiencia juntas, sin falsa elección', true, `Con FairShift los atrasos bajan de ${fmt(base)} a ${fmt(fsAgg.late)}`, null],
+    ['Seguridad de extremo a extremo', 'Desde la recolección hasta la eliminación', secDone() >= SEC_CONTROLS.length * 0.8 && dflt('d3'), `${secDone()}/${SEC_CONTROLS.length} controles · borrado ${dflt('d3') ? 'automático' : 'no definido'}`, 'seguridad'],
+    ['Visibilidad y transparencia', 'Reglas comprensibles y verificables', !!CS.adm.pub, CS.adm.pub ? 'Explicación publicada en el portal' : 'Los trabajadores no ven la lógica', null],
+    ['Respeto al titular', 'ARCO+ y autodeterminación informativa', appealsDone() === APPEALS.length, `${appealsDone()}/${APPEALS.length} solicitudes de revisión respondidas`, null],
+  ];
+  const p = CASE_P, w = WK[p.worker], useCov = pv('cov');
+  const STAGES = [['perfilar', '1 · Perfilar'], ['decidir', '2 · Decidir'], ['explicar', '3 · Explicar'], ['impugnar', '4 · Impugnar']];
+  let stage = '';
+  if (st === 'perfilar') stage = `<div class="sub">¿Qué variables usa el sistema para inferir el “desempeño” de un picker? Activa solo las necesarias y proporcionales.</div>
+    ${PROFILE_VARS.map(v => `<div class="ctrl"><div><b>${v.n}</b><div class="mut" style="font-size:12.5px">${v.why}</div></div><div style="display:flex;gap:8px;align-items:center">${pv(v.id) !== v.ok ? `<span class="chip ${v.ok ? 'yel' : 'red'}">${v.ok ? 'Falta' : 'Desproporcionada'}</span>` : ''}${sw(v.id, pv(v.id), 'data-v')}</div></div>`).join('')}
+    <div class="concept" style="margin:10px 0 0;font-size:13px;${profileOk() ? '' : 'background:#fff6f7;border-color:#f4a6af'}"><div class="ic">${profileOk() ? '✅' : '⚠️'}</div><div>${profileOk() ? '<b>Perfil proporcional.</b> Solo usa lo necesario para la finalidad.' : '<b>Perfil desproporcionado.</b> Además, el <b>sesgo histórico</b> (aCuenta siempre con menos pickers) y el <b>sesgo de muestreo</b> pueden reproducir desigualdades.'}</div></div>`;
+  if (st === 'decidir') stage = `<div class="sub">La automatización plena ignora excepciones. La intervención humana debe ocurrir <b>antes</b> de consolidar una decisión de alto impacto.</div>
+    <label class="opt ${!dflt('d2') ? 'sel' : ''}"><input type="radio" name="dm" value="0" ${!dflt('d2') ? 'checked' : ''}><div><b>Automática</b><div class="mut" style="font-size:13px">El sistema descuenta ${clp(p.amt)} a ${p.worker} sin que nadie revise el turno.</div></div></label>
+    <label class="opt ${dflt('d2') ? 'sel' : ''}"><input type="radio" name="dm" value="1" ${dflt('d2') ? 'checked' : ''}><div><b>Supervisión humana significativa</b><div class="mut" style="font-size:13px">La supervisora revisa la excepción: el turno tuvo cobertura ${pctc(p.cov)} (${p.pick} pickers de ${p.need} necesarios).</div></div></label>`;
+  if (st === 'explicar') stage = `<div class="sub">Así verá la explicación el trabajador en su portal. Debe decir qué factores incidieron, qué lógica se usó y cómo impugnar.</div>
+    <div class="pencard" style="padding:14px;font-size:14px"><div class="mut" style="font-size:12px">Portal del trabajador · ${p.worker} · ${w.name.split(' ')[0]}</div>
+      ${useCov ? `<p style="margin:6px 0">El día ${p.day} se te asignaron <b>${p.assigned} pedidos</b> y completaste <b>${p.done}</b>. Ese turno tuvo <b>${p.pick} pickers de ${p.need} necesarios</b> (cobertura ${pctc(p.cov)}), así que la diferencia se explica por falta de dotación y <b>no corresponde un descuento</b>.</p>`
+        : `<p style="margin:6px 0">Tu productividad fue menor a la esperada. Se aplicó un descuento de <b>${clp(p.amt)}</b>.</p>`}
+      <div class="mut" style="font-size:12.5px">${dflt('d5') ? '🔔 Recibiste este aviso automáticamente · ' : ''}<u>Solicitar revisión humana</u> · plazo de respuesta: 15 días hábiles</div></div>
+    <div class="checks" style="font-size:13.5px;margin-top:8px"><div>${useCov ? '✅' : '❌'} Factores que incidieron (incluye la cobertura del turno)</div><div>${useCov ? '✅' : '❌'} Lógica comprensible</div><div>${dflt('d5') ? '✅' : '❌'} Aviso proactivo al trabajador (ajuste por defecto)</div><div>✅ Vía para impugnar</div></div>
+    <div style="text-align:right">${CS.adm.pub ? '<span class="chip green">✓ Publicada en el portal</span>' : '<button class="btn blue sm" id="pub">Publicar explicación en el portal</button>'}</div>`;
+  if (st === 'impugnar') stage = `<div class="sub">La persona cuestiona la decisión y aporta antecedentes. Una persona revisa el caso <b>sin repetir mecánicamente el cálculo</b>.</div>
+    <table class="tb" style="font-size:13px"><tr><th>Solicitud</th><th>Trabajador</th><th>Turno</th><th>Monto</th><th>Estado</th></tr>${APPEALS.map(a => { const r = (CS.adm.appeals || {})[a.id];
+      return `<tr><td class="mono"><b>${a.id}</b></td><td class="mono">${a.p.worker.slice(0, 4)}••${a.p.worker.slice(-2)}</td><td>${a.p.store} · día ${a.p.day} ${covChip(a.p.cov)}</td><td class="num">${clp(a.p.amt)}</td>
+      <td>${r ? `<span class="chip ${r.bad ? 'red' : 'green'}">${r.v}</span>` : `<button class="btn light sm" data-ap="${a.id}">Revisar</button>`}</td></tr>`; }).join('')}</table>`;
+  el.innerHTML = `<div class="vh"><div><h1>Privacidad por diseño y decisiones automatizadas</h1><p>La privacidad no es un parche legal posterior: es una decisión de <b>arquitectura</b> exigida por la responsabilidad proactiva. Y toda decisión automatizada sobre personas debe poder <b>explicarse e impugnarse</b>.</p></div></div>
+    <div class="grid c21"><div class="panel"><h3>Los 7 principios aplicados a FairShift</h3><div class="sub">Por diseño = controles en el código · Por defecto = máxima protección sin intervención del usuario.</div>
+      ${PR.map(x => `<div class="checkrow"><span>${x[2] ? '✅' : '⭕'} <b>${x[0]}</b> <span class="mut" style="font-size:12.5px">· ${x[1]}</span><div class="mut" style="font-size:12.5px;margin-left:24px">${x[3]}</div></span>${x[4] ? `<a href="#" data-go="${x[4]}" style="font-size:12px;white-space:nowrap">ver →</a>` : ''}</div>`).join('')}</div>
+      <div class="panel"><h3>⚙️ Configuración por defecto</h3><div class="sub">Lo que ocurre si nadie toca nada. Debe ser la opción más protectora.</div>
+      ${DEFAULTS.map(d => `<div class="ctrl"><div><b style="font-size:13.5px">${d.n}</b><div class="mut" style="font-size:12px">${d.d}</div></div>${sw(d.id, dflt(d.id))}</div>`).join('')}</div></div>
+    <div class="panel"><div class="ph"><div><h3>Ciclo de una decisión automatizada · caso ${p.id}</h3><div class="sub">${p.worker} (${w.contract}) · ${storeById(p.store).name} · día ${p.day} · descuento de ${clp(p.amt)}. Cuatro etapas que requieren gobernanza.</div></div>
+      <div class="seg" id="stg">${STAGES.map(s => `<button data-v="${s[0]}" class="${s[0] === st ? 'on' : ''}">${s[1]}</button>`).join('')}</div></div>${stage}</div>`;
+  $$('[data-go]', el).forEach(a => a.onclick = e => { e.preventDefault(); goView(a.dataset.go); });
+  $$('#stg button', el).forEach(b => b.onclick = () => { CS.adm.stage = b.dataset.v; goView('pbd'); });
+  $$('[data-d]', el).forEach(i => i.onchange = () => { CS.dflt[i.dataset.d] = i.checked; audit('Ajuste por defecto', DEFAULTS.find(d => d.id === i.dataset.d).n, i.checked ? 'activado' : 'desactivado');
+    bumpFinding('H-10', DEFAULTS.every(d => dflt(d.id)), 'configuración por defecto protectora'); goView('pbd'); });
+  $$('[data-v]', el).forEach(i => { if (i.type === 'checkbox') i.onchange = () => { CS.adm.vars = Object.assign({}, CS.adm.vars, {[i.dataset.v]: i.checked}); audit('Perfil de evaluación', PROFILE_VARS.find(v => v.id === i.dataset.v).n, i.checked ? 'incluida' : 'excluida'); goView('pbd'); }; });
+  $$('input[name=dm]', el).forEach(i => i.onchange = () => { CS.dflt.d2 = i.value === '1'; audit('Modo de decisión', 'penalizaciones', CS.dflt.d2 ? 'con revisión humana previa' : 'automática');
+    bumpFinding('H-10', DEFAULTS.every(d => dflt(d.id)), 'configuración por defecto protectora'); goView('pbd'); });
+  if ($('#pub')) $('#pub').onclick = () => {
+    if (!useCov) { toast('Primero incluye la cobertura del turno en el perfil: sin ese factor la explicación no es útil', 'var(--orange)'); return; }
+    CS.adm.pub = true; audit('Explicación publicada', p.worker, 'Portal del trabajador'); bumpFinding('H-06', appealsDone() === APPEALS.length, 'explicación y revisión humana operativas'); toast('📣 Explicación publicada'); goView('pbd');
+  };
+  $$('[data-ap]', el).forEach(b => b.onclick = () => {
+    const a = APPEALS.find(x => x.id === b.dataset.ap), q = a.p;
+    const body = modal(`<h3>Solicitud de revisión ${a.id}</h3><p class="mut" style="margin:0">${q.worker.slice(0, 4)}••${q.worker.slice(-2)} · ${storeById(q.store).name} · día ${q.day}</p>
+      <div class="concept" style="margin:10px 0"><div class="ic">💬</div><div>“${a.msg}”</div></div>
+      <table class="tb" style="font-size:13px"><tr><td>Pedidos asignados / completados</td><td class="num">${q.assigned} / ${q.done}</td></tr><tr><td>Pickers en el turno / necesarios</td><td class="num">${q.pick} / ${q.need}</td></tr><tr><td>Cobertura</td><td class="num">${covChip(q.cov)}</td></tr><tr><td>Descuento</td><td class="num">${clp(q.amt)}</td></tr></table>
+      <label class="opt"><input type="radio" name="d" value="Anulada"><div><b>Anular la penalización</b></div></label>
+      <label class="opt"><input type="radio" name="d" value="Mantenida con fundamento"><div><b>Mantener con fundamento</b></div></label>
+      <label class="opt"><input type="radio" name="d" value="Antecedentes solicitados"><div><b>Pedir más antecedentes</b></div></label>
+      <div class="lbl">Fundamento (se envía al trabajador)</div><div class="sugg"><button>La cobertura del turno fue insuficiente: el atraso no es atribuible al trabajador.</button><button>La dotación fue suficiente; se revisará el registro del equipo de escaneo.</button></div><textarea></textarea>
+      <div style="text-align:right;margin-top:10px"><button class="btn blue" data-ok>Responder solicitud</button></div>`, {wide: true});
+    bindDecision(body, (v, j) => {
+      const bad = q.unfair && v !== 'Anulada';
+      CS.adm.appeals = Object.assign({}, CS.adm.appeals, {[a.id]: {v, j, bad}}); audit('Solicitud de revisión respondida', a.id, `${v} — ${j}`);
+      bumpFinding('H-06', CS.adm.pub && appealsDone() === APPEALS.length, 'explicación y revisión humana operativas');
+      closeModal(); toast(bad ? `⚠️ Revisión mecánica: la cobertura era ${pctc(q.cov)}` : '✅ Solicitud respondida', bad ? 'var(--orange)' : 'var(--green)'); goView('pbd');
+    });
+  });
+}
+
+/* ---------------------------------------------------------- incidentes · Ley 21.663 y Ley 21.719 */
+const INC_T0 = new Date(2026, 10, 28, 8, 0);
+const incWhen = h => new Date(INC_T0.getTime() + h * 36e5).toLocaleString('es-CL', {weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+const INC_CLS = {no: ['No regulada por la 21.663', 'El retail no figura entre los servicios esenciales del art. 4. Solo rige la Ley 21.719 por los datos personales.'],
+  se: ['Servicio esencial', 'Nivel 1 (art. 7): prevenir, reportar y resolver.'], oiv: ['Operador de importancia vital', 'Nivel 2 (art. 8): todo lo anterior más deberes reforzados. Hipótesis del ejercicio, como el hospital de la clase.']};
+function incItems() {
+  const I = CS.inc, c = I.cls, cs = c !== 'no', S = I.sent || {};
+  return [
+    {k: 'alerta', law: '21.663', n: 'Alerta temprana al CSIRT Nacional (portal ANCI)', who: 'Delegado de ciberseguridad', due: 3, ap: cs, note: 'Datos iniciales del evento y activos afectados.'},
+    {k: 'seg', law: '21.663', n: 'Segundo reporte: evaluación, impacto e IOC', who: 'Delegado de ciberseguridad', due: c === 'oiv' && I.svc ? 24 : 72, ap: cs, note: c === 'oiv' && I.svc ? '24 h: OIV con servicio afectado.' : '72 h en el caso general.'},
+    {k: 'plan', law: '21.663', n: 'Plan de acción', who: 'Delegado de ciberseguridad', due: 168, ap: c === 'oiv', note: 'Solo OIV: 7 días desde que conoce el incidente.'},
+    {k: 'final', law: '21.663', n: 'Informe final: causa, mitigación y efectos', who: 'Delegado de ciberseguridad', due: (S.alerta != null ? S.alerta : 3) + 360, ap: cs, note: '15 días desde la alerta temprana.'},
+    {k: 'agencia', law: '21.719', n: 'Reporte a la Agencia de Protección de Datos Personales', who: 'Responsable de datos (DPO)', due: 72, ap: I.pd, note: 'La ley exige hacerlo sin dilaciones indebidas: el protocolo interno fija 72 h.'},
+    {k: 'titulares', law: '21.719', n: 'Aviso a los trabajadores afectados', who: 'Responsable de datos (DPO)', due: 72, ap: I.pd, note: 'Hay riesgo razonable: incluye licencias médicas (dato sensible).'},
+  ].filter(x => x.ap).sort((a, b) => a.due - b.due);
+}
+const incOnTime = () => { const it = incItems(), S = CS.inc.sent || {}; return {n: it.length, ok: it.filter(x => S[x.k] != null && S[x.k] <= x.due).length, late: it.filter(x => S[x.k] != null ? S[x.k] > x.due : CS.inc.h > x.due)}; };
+const PREP = [['riesgo', 'Gestión de riesgos continua', 'Probabilidad × impacto'], ['cont', 'Plan de continuidad', 'Plan B si los sistemas caen'], ['simu', 'Simulacros', 'Probar que el plan funciona'],
+  ['cap', 'Capacitación', 'Reconocer un correo falso'], ['del', 'Delegado de ciberseguridad', 'Contraparte ante la ANCI']];
+
+function vIncidentes(el) {
+  const I = CS.inc;
+  el.innerHTML = `<div class="vh"><div><h1>Incidentes y ciberseguridad</h1><p>Simulacro: <b>${incWhen(0)}</b>, un ransomware cifra el servidor de Dotín y la base de productividad de pickers, con indicios de exfiltración. Un incidente, <b>dos autoridades</b>: la ANCI (Ley 21.663) y la Agencia de Protección de Datos (Ley 21.719).</p></div>
+    <div class="acts"><button class="btn light" id="rst">↺ Reiniciar simulacro</button></div></div>
+    <div class="grid c2"><div class="panel"><h3>1 · ¿Qué tipo de entidad somos?</h3><div class="sub">Servicio esencial ≠ operador de importancia vital (OIV). No todas las empresas de un sector esencial son OIV: los designa la ANCI.</div>
+      <div class="seg" id="cls">${Object.entries(INC_CLS).map(([k, v]) => `<button data-v="${k}" class="${I.cls === k ? 'on' : ''}">${v[0]}</button>`).join('')}</div>
+      <div class="concept" style="margin:10px 0 8px;font-size:13px"><div class="ic">ℹ️</div><div>${INC_CLS[I.cls][1]}</div></div>
+      <div class="ctrl"><div><b>El incidente interrumpe el servicio</b><div class="mut" style="font-size:12px">Para un OIV adelanta el segundo reporte a 24 h.</div></div>${sw('svc', I.svc, 'data-i')}</div>
+      <div class="ctrl"><div><b>Hay datos personales comprometidos</b><div class="mut" style="font-size:12px">Activa la Ley 21.719, aunque la empresa no esté regulada por la 21.663.</div></div>${sw('pd', I.pd, 'data-i')}</div></div>
+      <div class="panel"><h3>2 · Antes del ataque (deberes OIV, art. 8)</h3><div class="sub">La ley no espera el ataque: exige estar preparado antes. El respaldo probado está en <a href="#" data-go="seguridad">Seguridad</a> (${CS.sec.bak1 ? '✅ probado' : '❌ nunca probado'}).</div>
+      ${PREP.map(x => `<div class="ctrl"><div><b>${x[1]}</b><div class="mut" style="font-size:12px">${x[2]}</div></div>${sw(x[0], (I.prep || {})[x[0]], 'data-p')}</div>`).join('')}</div></div>
+    <div class="panel" style="margin-bottom:16px"><div class="ph"><div><h3>3 · Reloj del incidente</h3><div class="sub">El reloj empieza cuando se detecta el incidente. Avanza el tiempo y envía cada reporte antes de su plazo.</div></div><div id="clk" style="font-weight:800"></div></div>
+      <input type="range" id="hr" min="0" max="400" value="${I.h}" style="width:100%">
+      <div class="timeline" id="tln"></div><div id="rep"></div></div>
+    <div class="grid c3"><div class="panel"><h3>Un incidente, dos roles</h3><div class="sub">Un solo protocolo y una línea de tiempo común.</div>
+      <div class="checkrow"><span>🛡️ <b>Delegado de ciberseguridad</b><div class="mut" style="font-size:12.5px;margin-left:24px">Lidera la contención y reporta a la ANCI / CSIRT.</div></span></div>
+      <div class="checkrow"><span>🔒 <b>Responsable de datos</b><div class="mut" style="font-size:12.5px;margin-left:24px">Evalúa los datos afectados y avisa a la Agencia y a los titulares.</div></span></div>
+      <div class="mut" style="font-size:12.5px;margin-top:6px"><b>ANCI</b> dicta normas, fiscaliza y sanciona · <b>CSIRT Nacional</b> recibe alertas, ayuda a contener y advierte a otros.</div></div>
+      <div class="panel"><h3>Sanciones (Ley 21.663)</h3><div class="sub">Tres niveles; los topes se duplican para un OIV.</div><div id="san"></div></div>
+      <div class="panel"><h3>Chile vs Europa (NIS2)</h3><div class="sub">NIS2 protege servicios críticos; el RGPD protege los datos personales.</div>
+      <table class="tb" style="font-size:13px"><tr><th>Reporte</th><th>Ley 21.663</th><th>NIS2</th></tr><tr><td>Alerta temprana</td><td><b>3 h</b></td><td>24 h</td></tr><tr><td>Segundo reporte</td><td>72 h · 24 h OIV</td><td>72 h</td></tr><tr><td>Informe final</td><td>15 días</td><td>1 mes</td></tr><tr><td>Multas</td><td>hasta 40.000 UTM</td><td>hasta 10 M€ o 2%</td></tr></table></div></div>
+    <div class="mut" style="font-size:12px">Fechas clave: Ley 21.663 publicada el 8-4-2024 · ANCI operativa desde el 1-1-2025 · deber de reportar y multas desde el 1-3-2025.</div>`;
+  const draw = () => {
+    const it = incItems(), S = CS.inc.sent || {}, h = CS.inc.h, st = incOnTime();
+    $('#clk', el).innerHTML = `⏱️ +${h} h · ${incWhen(h)}`;
+    $('#tln', el).innerHTML = it.map(x => `<div class="tl ${S[x.k] != null ? 'done' : ''}" title="${x.n}"><b>${x.due < 48 ? x.due + ' h' : Math.round(x.due / 24) + ' d'}</b><br>${x.n.split(':')[0].replace(' (portal ANCI)', '')}</div>`).join('');
+    $('#rep', el).innerHTML = it.length ? `<table class="tb" style="font-size:13px;margin-top:8px"><tr><th>Ley</th><th>Reporte</th><th>Responsable</th><th>Plazo</th><th>Estado</th></tr>${it.map(x => {
+      const s = S[x.k], tag = s != null ? (s <= x.due ? `<span class="chip green">Enviado a las +${s} h</span>` : `<span class="chip red">Enviado tarde (+${s} h)</span>`)
+        : h > x.due ? `<span class="chip red">Vencido</span> <button class="btn light sm" data-r="${x.k}">Enviar</button>` : `<button class="btn blue sm" data-r="${x.k}">Enviar</button>`;
+      return `<tr><td><span class="chip ${x.law === '21.663' ? 'blue' : 'purple'}">${x.law}</span></td><td><b>${x.n}</b><div class="mut" style="font-size:12px">${x.note}</div></td><td style="font-size:12.5px">${x.who}</td><td style="white-space:nowrap">${incWhen(x.due)}</td><td>${tag}</td></tr>`; }).join('')}</table>
+      <div class="mut" style="font-size:12.5px;margin-top:6px">${st.ok}/${st.n} reportes a tiempo${st.late.length ? ` · <b style="color:var(--red)">${st.late.length} fuera de plazo</b>` : ''}. Avisar pronto permite al CSIRT evaluar el riesgo, coordinar apoyo y advertir a otros.</div>`
+      : '<div class="mut">Sin obligaciones de reporte en esta hipótesis.</div>';
+    const lateCy = st.late.some(x => x.law === '21.663'), m = CS.inc.cls === 'oiv' ? 2 : 1;
+    $('#san', el).innerHTML = `<table class="tb" style="font-size:13px"><tr><th>Nivel</th><th class="num">Tope</th><th>Ejemplo</th></tr>
+      <tr><td>Leve</td><td class="num">${fmt(5000 * m)} UTM</td><td>No designar delegado</td></tr>
+      <tr style="${lateCy ? 'background:#fff1f2' : ''}"><td><b>Grave</b></td><td class="num">${fmt(10000 * m)} UTM</td><td>Incumplir el deber de reportar${lateCy ? ' <span class="chip red">Tu simulacro</span>' : ''}</td></tr>
+      <tr><td>Gravísima</td><td class="num">${fmt(20000 * m)} UTM</td><td>Entregar información falsa a la ANCI</td></tr></table>${CS.inc.cls === 'no' ? '<div class="mut" style="font-size:12px;margin-top:6px">No aplica en esta hipótesis; sí aplican las sanciones de la Ley 21.719.</div>' : ''}`;
+    $$('[data-r]', el).forEach(b => b.onclick = () => {
+      const x = incItems().find(y => y.k === b.dataset.r); CS.inc.sent = Object.assign({}, CS.inc.sent, {[x.k]: CS.inc.h});
+      audit('Reporte de incidente enviado', `${x.law} · ${x.n}`, `+${CS.inc.h} h · ${CS.inc.h <= x.due ? 'en plazo' : 'fuera de plazo'}`);
+      const s2 = incOnTime(); bumpFinding('H-11', s2.n > 0 && s2.ok === s2.n, 'simulacro reportado en plazo');
+      csave(); toast(CS.inc.h <= x.due ? '📤 Reporte enviado en plazo' : '⚠️ Reporte enviado fuera de plazo', CS.inc.h <= x.due ? 'var(--green)' : 'var(--orange)'); renderShell(); draw();
+    });
+  };
+  $('#hr', el).oninput = e => { CS.inc.h = +e.target.value; csave(); draw(); };
+  $('#hr', el).onchange = () => renderShell();
+  $$('#cls button', el).forEach(b => b.onclick = () => { CS.inc.cls = b.dataset.v; audit('Simulacro de incidente', 'clasificación', INC_CLS[b.dataset.v][0]); goView('incidentes'); });
+  $$('[data-i]', el).forEach(i => i.onchange = () => { CS.inc[i.dataset.i] = i.checked; goView('incidentes'); });
+  $$('[data-p]', el).forEach(i => i.onchange = () => { CS.inc.prep = Object.assign({}, CS.inc.prep, {[i.dataset.p]: i.checked}); if (i.checked) audit('Preparación ante incidentes', PREP.find(x => x[0] === i.dataset.p)[1], 'implementado'); goView('incidentes'); });
+  $$('[data-go]', el).forEach(a => a.onclick = e => { e.preventDefault(); goView(a.dataset.go); });
+  $('#rst', el).onclick = () => { CS.inc = Object.assign({}, CS.inc, {h: 0, sent: {}}); audit('Simulacro de incidente', 'reloj', 'reiniciado'); goView('incidentes'); };
+  draw();
+}
+
+/* ---------------------------------------------------------- tratamiento masivo · anonimización */
+const fnv = s => { let h = 0x811c9dc5; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); };
+const rutDv = n => { let s = 0, m = 2; for (const c of String(n).split('').reverse()) { s += +c * m; m = m === 7 ? 2 : m + 1; } const r = 11 - s % 11; return r === 11 ? '0' : r === 10 ? 'K' : String(r); };
+const COMUNA = {'AC-01': 'Maipú', 'AC-02': 'La Florida', 'AC-03': 'Puente Alto', 'CM-01': 'Quilicura', 'CM-02': 'San Bernardo', 'LD-01': 'Ñuñoa', 'LD-02': 'Maipú'};
+const ANON_BASE = (() => { const r = mulberry(2024);
+  return WORKERS.map(w => { const fi = FN.indexOf(w.name.split(' ')[0]), n = 12000000 + Math.floor(r() * 9000000);
+    return {name: w.name, rut: n.toLocaleString('es-CL') + '-' + rutDv(n), store: w.store, fmt: storeById(w.store).fmt, comuna: COMUNA[w.store],
+      sex: w.id === 'PK-0001' ? 'M' : w.id === 'PK-0002' ? 'F' : fi % 2 === 0 ? 'F' : 'M', age: 19 + Math.floor(r() * 38), contract: w.contract, months: w.months,
+      ped: Math.round(PROD * (0.82 + 0.22 * r()) * 10) / 10, lic: r() < 0.12}; }); })();
+const ANON_EX = (() => { const key = x => [x.comuna, x.age, x.sex, x.contract].join('|'), c = {};
+  ANON_BASE.forEach(x => c[key(x)] = (c[key(x)] || 0) + 1); return ANON_BASE.find(x => c[key(x)] === 1) || ANON_BASE[0]; })();
+const ANON_DEF = {dir: true, id: 'hash', age: false, loc: false, ant: false, lic: false, k5: false, agg: false};
+const ao = k => (CS.anon || {})[k] ?? ANON_DEF[k];
+function anonEval() {
+  const o = k => ao(k), qi = x => [o('loc') ? x.fmt : x.comuna, o('age') ? `${Math.floor(x.age / 10) * 10}–${Math.floor(x.age / 10) * 10 + 9}` : x.age, x.sex, x.contract,
+    o('ant') ? (x.months < 12 ? '< 1 año' : x.months < 36 ? '1–3 años' : '3+ años') : x.months + ' m'];
+  const cnt = {}; ANON_BASE.forEach(x => { const k = qi(x).join('|'); cnt[k] = (cnt[k] || 0) + 1; });
+  let rows = ANON_BASE.map(x => ({x, q: qi(x), k: cnt[qi(x).join('|')]}));
+  const uniq = rows.filter(r => r.k === 1).length, before = rows.length;
+  if (o('k5')) rows = rows.filter(r => r.k >= 5);
+  let cells = null, small = 0;
+  if (o('agg')) {
+    const g = {}; ANON_BASE.forEach(x => { const k = (o('loc') ? x.fmt : storeById(x.store).name) + '|' + x.contract; (g[k] = g[k] || []).push(x); });
+    cells = Object.entries(g).map(([k, a]) => ({k: k.split('|'), n: a.length, ped: sum(a, x => x.ped) / a.length, lic: a.filter(x => x.lic).length}));
+    small = cells.filter(c => c.n < 5).length; if (o('k5')) cells = cells.filter(c => c.n >= 5);
+  }
+  const kmin = rows.length ? Math.min(...rows.map(r => r.k)) : 0;
+  const sing = o('agg') ? cells.some(c => c.n < 5) : rows.length > 0 && kmin < 5;
+  const link = o('agg') ? 'Bajo' : !o('dir') || o('id') === 'rut' || o('id') === 'hash' ? 'Alto' : o('id') === 'hmac' ? 'Medio' : 'Bajo';
+  const inf = o('lic') ? 'Bajo' : sing ? 'Alto' : 'Medio';
+  const empty = o('agg') ? !cells.length : !rows.length;
+  const verdict = !o('agg') && !o('dir') ? 'Identificado' : link === 'Alto' ? 'Seudonimización débil' : link === 'Medio' ? 'Seudonimizado' : empty ? 'Sin datos útiles' : sing || inf === 'Alto' ? 'No anónimo' : 'Anonimizado';
+  return {rows, cells, uniq, before, kmin, sing, link, inf, verdict, small, empty};
+}
+const VERDICT = {
+  'Identificado': ['red', 'Dato personal identificado (art. 2 f). Aplica la ley completa.'],
+  'Seudonimización débil': ['red', 'El hash del RUT sin clave se revierte: los RUT posibles son finitos (taxis de Nueva York: 173 M de viajes revertidos en menos de 2 horas). Sigue siendo dato personal.'],
+  'Seudonimizado': ['orange', 'Hay una llave guardada aparte (art. 2 l): sigue siendo dato personal y la ley aplica completa. Es una buena medida de seguridad (art. 14 quinquies), no una salida de la ley.'],
+  'No anónimo': ['orange', 'Sin identificador directo, pero hay personas solas en su grupo: se pueden singularizar o inferir datos sensibles. Sigue siendo dato personal.'],
+  'Anonimizado': ['green', 'Procedimiento irreversible (art. 2 k): ya no puede vincularse a una persona y deja de ser dato personal. Hay que reevaluarlo periódicamente.'],
+  'Sin datos útiles': ['orange', 'Con tantos cuasi-identificadores casi todos quedan solos en su grupo: suprimirlos deja la base vacía. En microdatos, anonimizar y conservar utilidad es difícil; prueba con tablas agregadas.'],
+};
+const ANON_PATHS = [
+  ['agg', '1 · Vender conocimiento, no datos', 'Tablas agregadas por formato y contrato, sin grupos pequeños.', 'RECOMENDADO'],
+  ['ctrl', '2 · Entorno controlado', 'La universidad consulta en nuestro entorno y solo se lleva resultados agregados: los datos no salen.', 'RECOMENDADO'],
+  ['micro', '3 · Microdatos seudonimizados', 'Clave secreta guardada aparte + contrato + base de licitud + EIPD.', 'SOLO SI ES NECESARIO'],
+];
+
+function vAnon(el) {
+  const E = anonEval(), V = VERDICT[E.verdict], o = ao;
+  const T = [['dir', 'Suprimir nombre y RUT', 'Identificadores directos'], ['age', 'Generalizar edad a tramos de 10 años', 'Generalización (k-anonimato)'], ['loc', 'Generalizar tienda/comuna a formato', 'Generalización'],
+    ['ant', 'Generalizar antigüedad a tramos', 'Generalización'], ['lic', 'Suprimir la columna de licencia médica', 'Supresión de dato sensible'], ['k5', 'Suprimir grupos con menos de 5 personas', 'Supresión'], ['agg', 'Entregar solo tablas agregadas', 'Agregación']];
+  const idTxt = x => o('id') === 'rut' ? x.rut : o('id') === 'hash' ? fnv(x.rut) + '…' : o('id') === 'hmac' ? fnv('k#' + x.rut + '#s') + '…' : '—';
+  const preview = o('agg') ? `<table class="tb" style="font-size:13px"><tr><th>${o('loc') ? 'Formato' : 'Tienda'}</th><th>Contrato</th><th class="num">Personas</th><th class="num">Pedidos/h medio</th>${o('lic') ? '' : '<th class="num">Con licencia</th>'}</tr>
+      ${E.cells.map(c => `<tr style="${c.n < 5 ? 'background:#fff1f2' : ''}"><td>${c.k[0]}</td><td>${c.k[1]}</td><td class="num">${c.n}${c.n < 5 ? ' ⚠' : ''}</td><td class="num">${fmt1(c.ped)}</td>${o('lic') ? '' : `<td class="num">${c.lic}</td>`}</tr>`).join('')}</table>`
+    : `<table class="tb" style="font-size:12.5px"><tr>${o('dir') ? '' : '<th>Nombre</th><th>RUT</th>'}${o('dir') && o('id') !== 'none' ? '<th>ID</th>' : ''}<th>${o('loc') ? 'Formato' : 'Comuna'}</th><th>Edad</th><th>Sexo</th><th>Contrato</th><th>Antig.</th><th class="num">Ped/h</th>${o('lic') ? '' : '<th>Licencia</th>'}<th class="num">k</th></tr>
+      ${E.rows.slice(0, 10).map(r => `<tr style="${r.k < 5 ? 'background:#fff1f2' : ''}">${o('dir') ? '' : `<td>${esc(r.x.name)}</td><td class="mono">${r.x.rut}</td>`}${o('dir') && o('id') !== 'none' ? `<td class="mono">${idTxt(r.x)}</td>` : ''}<td>${r.q[0]}</td><td>${r.q[1]}</td><td>${r.q[2]}</td><td>${r.q[3]}</td><td>${r.q[4]}</td><td class="num">${fmt1(r.x.ped)}</td>${o('lic') ? '' : `<td>${r.x.lic ? '<b style="color:var(--red)">Sí</b>' : 'No'}</td>`}<td class="num"><b>${r.k}</b></td></tr>`).join('')}</table>
+      <div class="mut" style="font-size:12px;margin-top:4px">Mostrando 10 de ${E.rows.length} registros. k = personas con la misma combinación de cuasi-identificadores; en rojo, k &lt; 5.</div>`;
+  const risk = v => `<span class="chip ${v === 'Alto' ? 'red' : v === 'Medio' ? 'yel' : 'green'}">${v}</span>`;
+  const can = {agg: o('agg') && E.verdict === 'Anonimizado' && !E.empty, ctrl: true, micro: E.verdict === 'Seudonimizado' && CS.eipdSent && !!CS.sec.cif2};
+  const why = {agg: 'Requiere “Solo tablas agregadas”, sin grupos pequeños y veredicto Anonimizado.', ctrl: '', micro: `Requiere hash con clave (veredicto Seudonimizado) ${E.verdict === 'Seudonimizado' ? '✅' : '❌'}, EIPD enviada ${CS.eipdSent ? '✅' : '❌'} y llave en KMS separado ${CS.sec.cif2 ? '✅' : '❌'}.`};
+  el.innerHTML = `<div class="vh"><div><h1>Datos masivos y anonimización</h1><p>Una universidad pide la base de productividad de los <b>${ANON_BASE.length} pickers</b> de ${CAMPS[CUR]} para estudiar el sesgo de Dotín. El equipo de datos asegura: <i>“Sacamos nombres y RUT. Es anónima”</i>. ¿Lo es?</p></div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${o('agg') ? E.cells.length : E.rows.length}</div><div class="l">${o('agg') ? 'Celdas entregadas' : 'Registros entregados'}</div></div>
+      <div class="kpi" style="--c:var(--red)"><div class="v">${Math.round(E.uniq / E.before * 100)}<small>%</small></div><div class="l">Personas únicas en la base (k = 1)</div></div>
+      <div class="kpi" style="--c:var(--orange)"><div class="v">${o('agg') ? E.small : E.kmin}</div><div class="l">${o('agg') ? 'Celdas con menos de 5 personas' : 'k mínimo entregado'}</div></div>
+      <div class="kpi" style="--c:var(--${V[0] === 'yel' ? 'yel' : V[0]})"><div class="v" style="font-size:21px">${E.verdict}</div><div class="l">Veredicto legal</div></div></div>
+    <div class="grid c12"><div class="panel"><h3>Técnicas aplicadas</h3><div class="sub">Seudonimizar protege el trabajo interno; anonimizar permite compartir. Fuente: Guía de anonimización, Gobierno Digital.</div>
+      <div class="lbl">Identificador del trabajador</div><div class="seg" id="idm">${[['rut', 'RUT'], ['hash', 'Hash sin clave'], ['hmac', 'Hash con clave'], ['none', 'Sin ID']].map(x => `<button data-v="${x[0]}" class="${o('id') === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+      ${T.map(t => `<div class="ctrl"><div><b style="font-size:13.5px">${t[1]}</b><div class="mut" style="font-size:12px">${t[2]}</div></div>${sw(t[0], o(t[0]), 'data-t')}</div>`).join('')}</div>
+      <div class="panel"><h3>Vista previa de lo que se entregaría</h3><div class="sub">${o('agg') ? 'Tabla agregada: sin microdatos.' : 'Microdatos: un registro por trabajador.'}</div><div class="tblwrap" style="max-height:360px">${preview}</div>${E.empty ? '<div class="flag" style="color:var(--orange);margin-top:6px">⚠ Suprimiste todo: el dato ya no sirve para el estudio.</div>' : ''}</div></div>
+    <div class="grid c2"><div class="panel"><h3>Tres formas de reidentificar</h3><div class="sub">Grupo del Art. 29, Dictamen 05/2014.</div><table class="tb" style="font-size:13px">
+      <tr><td><b>Singularización</b><div class="mut" style="font-size:12px">¿Puedo aislar a una persona? Ej.: hay ${ANON_EX.sex === 'F' ? 'una sola mujer' : 'un solo hombre'} de ${ANON_EX.age} años en ${ANON_EX.comuna} con contrato ${ANON_EX.contract}.</div></td><td>${risk(E.sing ? 'Alto' : 'Bajo')}</td></tr>
+      <tr><td><b>Vinculación</b><div class="mut" style="font-size:12px">¿Puedo cruzarla con otra base? El hash del RUT se cruza con la planilla de remuneraciones.</div></td><td>${risk(E.link)}</td></tr>
+      <tr><td><b>Inferencia</b><div class="mut" style="font-size:12px">¿Puedo deducir algo? Con la licencia médica se infiere su salud (dato sensible, art. 16).</div></td><td>${risk(E.inf)}</td></tr></table>
+      <div class="concept" style="margin:12px 0 0;font-size:13px;background:${V[0] === 'green' ? '#effaf3' : '#fff6f7'};border-color:${V[0] === 'green' ? '#a6e3bf' : '#f4a6af'}"><div class="ic">${V[0] === 'green' ? '✅' : '⚖️'}</div><div><b>${E.verdict}.</b> ${V[1]}${!['Anonimizado', 'Sin datos útiles'].includes(E.verdict) ? ' Tratamiento masivo: exige EIPD previa (art. 15 ter).' : ''}</div></div></div>
+      <div class="panel"><h3>¿Cuántos datos hacen falta para encontrarte?</h3><div class="sub">A gran escala, ningún dato es inocente.</div>
+      ${[[87, '3 datos: fecha de nacimiento, sexo y código postal', 'Sweeney, 2000'], [95, '4 puntos de ubicación y hora', 'de Montjoye et al., 2013'], [90, '4 compras con tarjeta', 'de Montjoye et al., 2015'], [99.98, '15 atributos demográficos', 'Rocher et al., 2019']]
+        .map(x => `<div class="hbar"><span style="font-size:12.5px">${x[1]}<div class="mut" style="font-size:11px">${x[2]}</div></span><div class="tr"><div class="fl" style="width:${x[0]}%;background:var(--purple)"></div></div><b>${String(x[0]).replace('.', ',')}%</b></div>`).join('')}
+      <div class="mut" style="font-size:12.5px;margin-top:8px"><b>Ya pasó:</b> Gobernador Weld (años 90) · AOL, usuario 4417749 (2006) · Netflix Prize (2008) · Taxis de Nueva York (2014). Patrón común: se quitó el nombre, pero no el riesgo.</div></div></div>
+    <div class="panel"><h3>Decisión: ¿cómo respondemos a la universidad?</h3><div class="sub">${CS.anonDec ? `Decisión registrada: <b>${ANON_PATHS.find(p => p[0] === CS.anonDec)[1]}</b>.` : 'Elige un camino. El riesgo crece con nuevas bases y técnicas: hay que reevaluarlo periódicamente.'}</div>
+      <div class="grid c3" style="margin:0">${ANON_PATHS.map(p => `<div class="pencard" style="padding:12px;${CS.anonDec === p[0] ? 'border-color:var(--green);box-shadow:0 0 0 2px #a6e3bf' : ''}"><span class="chip ${p[3] === 'RECOMENDADO' ? 'green' : 'yel'}">${p[3]}</span><h4 style="margin:8px 0 4px">${p[1]}</h4><div class="mut" style="font-size:13px">${p[2]}</div>
+        ${why[p[0]] ? `<div style="font-size:12px;margin-top:6px">${why[p[0]]}</div>` : ''}<div style="margin-top:10px">${CS.anonDec === p[0] ? '<span class="chip green">✓ Aprobado</span>' : `<button class="btn ${can[p[0]] ? 'blue' : 'light'} sm" data-ap="${p[0]}" ${can[p[0]] ? '' : 'disabled'}>Aprobar este camino</button>`}</div></div>`).join('')}</div></div>`;
+  $$('#idm button', el).forEach(b => b.onclick = () => { CS.anon = Object.assign({}, CS.anon, {id: b.dataset.v}); goView('anonimizacion'); });
+  $$('[data-t]', el).forEach(i => i.onchange = () => { CS.anon = Object.assign({}, CS.anon, {[i.dataset.t]: i.checked}); goView('anonimizacion'); });
+  $$('[data-ap]', el).forEach(b => b.onclick = () => {
+    const p = ANON_PATHS.find(x => x[0] === b.dataset.ap); CS.anonDec = p[0]; audit('Entrega de datos a terceros', 'Universidad · productividad de pickers', `${p[1]} · veredicto: ${E.verdict}`);
+    bumpFinding('H-12', true, 'entrega sin riesgo razonable de reidentificación'); toast('✅ Decisión registrada'); goView('anonimizacion');
+  });
+}
+
+</script>
+</body>
+</html>
